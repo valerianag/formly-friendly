@@ -1,27 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
 import {
   MousePointerClick,
   GitBranch,
   Sparkles,
   BarChart3,
-  ArrowRight,
+  ArrowUpRight,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "FormFlow — Build forms people actually want to fill out" },
+      { title: "FormFlow — Forms, refined." },
       {
         name: "description",
         content:
-          "FormFlow is a delightful form builder for creating conversational, beautiful forms that convert. No code required.",
+          "FormFlow is a premium form builder for crafting conversational, beautifully designed forms that convert.",
       },
-      { property: "og:title", content: "FormFlow — Build forms people actually want to fill out" },
+      { property: "og:title", content: "FormFlow — Forms, refined." },
       {
         property: "og:description",
         content:
-          "Create conversational, beautiful forms that convert. Drag-and-drop builder, logic, templates, and analytics.",
+          "A premium form builder for crafting conversational, beautifully designed forms that convert.",
       },
     ],
   }),
@@ -30,122 +29,297 @@ export const Route = createFileRoute("/")({
 
 const features = [
   {
+    n: "01",
     icon: MousePointerClick,
-    title: "Drag-and-drop builder",
+    title: "Composed by hand, built by drag.",
     description:
-      "Compose forms in seconds with an intuitive editor. No code, no friction, no learning curve.",
+      "An editor that respects your taste. Compose fields with the precision of a typesetter and the speed of a thought.",
   },
   {
+    n: "02",
     icon: GitBranch,
-    title: "Smart conditional logic",
+    title: "Logic that listens.",
     description:
-      "Show the right question at the right time. Branch, skip, and personalize based on answers.",
+      "Branch, skip, personalize. Every respondent gets a path tailored to what they've already told you.",
   },
   {
+    n: "03",
     icon: Sparkles,
-    title: "Beautiful by default",
+    title: "Beautiful by default.",
     description:
-      "Every form looks polished out of the box. Thoughtful templates and typography do the heavy lifting.",
+      "Considered typography, refined motion, and a palette that turns a survey into something worth signing.",
   },
   {
+    n: "04",
     icon: BarChart3,
-    title: "Insights as they happen",
+    title: "Insight, the moment it happens.",
     description:
-      "Watch responses roll in with real-time analytics, completion rates, and drop-off detection.",
+      "Real-time analytics, completion rates, and drop-off detection — presented with the clarity of an annual report.",
   },
 ];
 
+const marqueeItems = [
+  "Surveys",
+  "NPS",
+  "Onboarding",
+  "Lead capture",
+  "Feedback",
+  "Quizzes",
+  "Applications",
+  "Research",
+];
+
+function Monogram({ tone = "emerald" }: { tone?: "emerald" | "cream" }) {
+  const bg = tone === "emerald" ? "bg-emerald-deep text-cream" : "bg-cream text-emerald-deep";
+  return (
+    <div className={`relative flex h-9 w-9 items-center justify-center ${bg}`}>
+      <span className="font-display text-base font-bold leading-none">F</span>
+      <span className="absolute -right-px -top-px h-2 w-2 bg-gold" />
+    </div>
+  );
+}
+
 function Index() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen overflow-x-hidden bg-cream text-emerald-deep">
       {/* Nav */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" />
+      <header className="border-b border-gold/30 bg-cream">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
+          <div className="flex items-center gap-3">
+            <Monogram />
+            <div className="flex flex-col leading-none">
+              <span className="font-display text-lg font-bold tracking-tight">FormFlow</span>
+              <span className="mt-1 text-[10px] uppercase tracking-[0.22em] text-emerald/70">
+                Est. 2026
+              </span>
+            </div>
           </div>
-          <span className="text-lg font-semibold tracking-tight">FormFlow</span>
+          <nav className="hidden items-center gap-8 text-sm text-emerald-deep/80 md:flex">
+            <a href="#features" className="transition-colors hover:text-emerald-deep">
+              Features
+            </a>
+            <a href="#showcase" className="transition-colors hover:text-emerald-deep">
+              Philosophy
+            </a>
+            <a href="#start" className="transition-colors hover:text-emerald-deep">
+              Pricing
+            </a>
+          </nav>
+          <a
+            href="#start"
+            className="group inline-flex items-center gap-2 border border-emerald-deep px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-colors hover:bg-emerald-deep hover:text-cream"
+          >
+            Try the demo
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </a>
         </div>
-        <Button variant="ghost" size="sm" asChild>
-          <a href="#features">Features</a>
-        </Button>
       </header>
 
       {/* Hero */}
-      <section className="mx-auto max-w-4xl px-6 pt-16 pb-24 text-center sm:pt-24 sm:pb-32">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-          A new way to build forms
+      <section className="relative w-full bg-emerald-deep text-cream">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.18]" aria-hidden="true">
+          <div
+            className="absolute -left-1/4 top-1/3 h-[80vh] w-[80vh] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at center, oklch(0.745 0.13 85 / 0.55), transparent 60%)",
+            }}
+          />
         </div>
-        <h1 className="text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
-          Build forms people
-          <br />
-          <span className="text-muted-foreground">actually want to fill out.</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-          FormFlow turns dull surveys into conversations. Design beautiful, intelligent forms in
-          minutes — and watch your response rates climb.
-        </p>
-        <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button size="lg" className="group h-12 px-6 text-base">
-            Try the demo
-            <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Button>
-          <p className="text-sm text-muted-foreground">No signup required</p>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="features" className="border-t border-border bg-secondary/40">
-        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Everything you need. Nothing you don't.
-            </h2>
-            <p className="mt-4 text-base text-muted-foreground">
-              The essentials for building forms that feel effortless — for you and the people
-              filling them out.
-            </p>
+        <div className="relative mx-auto max-w-7xl px-6 pt-24 pb-28 lg:px-10 lg:pt-32 lg:pb-36">
+          <div className="mb-10 flex items-center gap-4">
+            <span className="h-px w-12 bg-gold" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.32em] text-gold">
+              Form Builder · Volume I
+            </span>
           </div>
 
-          <div className="mt-16 grid gap-6 sm:grid-cols-2">
-            {features.map(({ icon: Icon, title, description }) => (
-              <div
-                key={title}
-                className="group rounded-2xl border border-border bg-card p-8 transition-shadow hover:shadow-lg"
-              >
-                <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Icon className="h-5 w-5" />
+          <h1
+            className="font-display font-bold leading-[0.95] tracking-tight"
+            style={{ fontSize: "clamp(3.25rem, 9vw, 8rem)" }}
+          >
+            Forms,
+            <br />
+            <span className="italic text-gold">refined</span>
+            <span className="text-cream">.</span>
+          </h1>
+
+          <p className="mt-10 max-w-xl text-lg leading-relaxed text-cream/75 md:text-xl">
+            FormFlow turns the dull survey into a quiet conversation. Built for teams who believe a
+            question, well asked, deserves an answer, well given.
+          </p>
+
+          <div className="mt-12 flex flex-wrap items-center gap-4">
+            <a
+              href="#start"
+              className="group inline-flex items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-transform hover:-translate-y-0.5"
+            >
+              Try the demo
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </a>
+            <a
+              href="#showcase"
+              className="inline-flex items-center gap-3 border border-cream/40 px-7 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-cream transition-colors hover:bg-cream/10"
+            >
+              See a sample
+            </a>
+          </div>
+
+          <div className="mt-20 grid max-w-3xl grid-cols-1 gap-6 border-t border-gold/30 pt-8 sm:grid-cols-3">
+            {[
+              ["4.9", "Average rating"],
+              ["12k+", "Forms shipped"],
+              ["0", "Lines of code"],
+            ].map(([stat, label]) => (
+              <div key={label}>
+                <div className="font-display text-3xl font-bold text-gold">{stat}</div>
+                <div className="mt-1 text-[11px] uppercase tracking-[0.22em] text-cream/60">
+                  {label}
                 </div>
-                <h3 className="text-lg font-semibold text-card-foreground">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
+      {/* Marquee */}
+      <section className="w-full overflow-hidden border-y border-emerald-deep/15 bg-gold py-5">
+        <div className="flex animate-marquee whitespace-nowrap">
+          {[...marqueeItems, ...marqueeItems, ...marqueeItems, ...marqueeItems].map((item, i) => (
+            <span
+              key={i}
+              className="mx-10 inline-flex items-center gap-10 text-[12px] font-semibold uppercase tracking-[0.32em] text-emerald-deep"
+            >
+              {item}
+              <span className="h-1 w-1 rounded-full bg-emerald-deep/70" />
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* Features */}
+      <section id="features" className="w-full bg-cream">
+        <div className="mx-auto max-w-7xl px-6 py-28 lg:px-10 lg:py-36">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-3">
+                <span className="h-px w-8 bg-gold" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.32em] text-emerald">
+                  The Edition · 02
+                </span>
+              </div>
+              <h2
+                className="mt-6 font-display font-bold leading-[1] tracking-tight"
+                style={{ fontSize: "clamp(2.5rem, 5vw, 4.5rem)" }}
+              >
+                Everything you need.
+                <br />
+                <span className="italic text-emerald">Nothing you don't.</span>
+              </h2>
+              <p className="mt-6 max-w-md text-base leading-relaxed text-emerald-deep/75">
+                Four essentials, edited with care. Each one earns its place on the page.
+              </p>
+            </div>
+
+            <div className="lg:col-span-8">
+              <div className="border-t border-gold/40">
+                {features.map(({ n, icon: Icon, title, description }) => (
+                  <article
+                    key={n}
+                    className="group grid grid-cols-12 items-start gap-6 border-b border-gold/40 py-10 transition-colors hover:bg-cream/40"
+                  >
+                    <div className="col-span-2 sm:col-span-2">
+                      <div className="font-display text-2xl font-bold text-gold sm:text-3xl">
+                        {n}
+                      </div>
+                    </div>
+                    <div className="col-span-10 sm:col-span-9">
+                      <h3 className="font-display text-xl font-bold leading-tight text-emerald-deep sm:text-2xl">
+                        {title}
+                      </h3>
+                      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-emerald-deep/75">
+                        {description}
+                      </p>
+                    </div>
+                    <div className="col-span-12 flex justify-end sm:col-span-1">
+                      <Icon className="h-6 w-6 text-emerald transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Showcase / Pull quote */}
+      <section id="showcase" className="w-full bg-emerald text-cream">
+        <div className="mx-auto max-w-5xl px-6 py-28 text-center lg:px-10 lg:py-36">
+          <div className="font-display text-7xl leading-none text-gold">"</div>
+          <p
+            className="mt-2 font-display italic leading-[1.1] tracking-tight"
+            style={{ fontSize: "clamp(2rem, 4.5vw, 4rem)" }}
+          >
+            The first form builder that felt designed, not assembled. Our completion rate climbed
+            forty percent in a fortnight.
+          </p>
+          <div className="mt-10 flex items-center justify-center gap-4">
+            <span className="h-px w-10 bg-gold" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.32em] text-gold">
+              M. Aldridge · Head of Research, Atelier &amp; Co.
+            </span>
+            <span className="h-px w-10 bg-gold" />
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
-      <section className="mx-auto max-w-4xl px-6 py-24 text-center sm:py-32">
-        <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-          Ready to make forms you're proud of?
-        </h2>
-        <p className="mx-auto mt-4 max-w-lg text-base text-muted-foreground">
-          Try a live demo form and see how natural form-filling can feel.
-        </p>
-        <div className="mt-10">
-          <Button size="lg" className="group h-12 px-6 text-base">
-            Try the demo
-            <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Button>
+      <section id="start" className="w-full bg-emerald-deep text-cream">
+        <div className="mx-auto max-w-5xl px-6 py-28 text-center lg:px-10 lg:py-36">
+          <div className="mb-8 flex items-center justify-center gap-4">
+            <span className="h-px w-10 bg-gold" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.32em] text-gold">
+              Begin · 03
+            </span>
+            <span className="h-px w-10 bg-gold" />
+          </div>
+          <h2
+            className="font-display font-bold leading-[1] tracking-tight"
+            style={{ fontSize: "clamp(2.75rem, 6vw, 5.5rem)" }}
+          >
+            A form
+            <span className="italic text-gold"> worth signing</span>.
+          </h2>
+          <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-cream/70">
+            Step inside a live demo. No accounts, no friction — just the work, presented properly.
+          </p>
+          <div className="mt-12">
+            <a
+              href="#"
+              className="group inline-flex items-center gap-3 bg-gold px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-transform hover:-translate-y-0.5"
+            >
+              Try the demo
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </a>
+          </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-sm text-muted-foreground">
-          <span>© {new Date().getFullYear()} FormFlow</span>
-          <span>Made with care.</span>
+      <footer className="w-full border-t border-gold/40 bg-cream">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 py-10 text-sm text-emerald-deep/70 md:flex-row md:items-center lg:px-10">
+          <div className="flex items-center gap-3">
+            <Monogram />
+            <span className="font-display text-base font-bold text-emerald-deep">FormFlow</span>
+          </div>
+          <div className="text-[11px] uppercase tracking-[0.28em]">
+            © {new Date().getFullYear()} · Crafted with intent
+          </div>
+          <div className="flex gap-6 text-[11px] uppercase tracking-[0.22em]">
+            <a href="#" className="hover:text-emerald-deep">Twitter</a>
+            <a href="#" className="hover:text-emerald-deep">Journal</a>
+            <a href="#" className="hover:text-emerald-deep">Contact</a>
+          </div>
         </div>
       </footer>
     </div>
