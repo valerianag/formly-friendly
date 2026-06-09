@@ -6,6 +6,7 @@ import {
   BarChart3,
   ArrowUpRight,
 } from "lucide-react";
+import { DemoLeadDialog } from "@/components/DemoLeadDialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -105,13 +106,15 @@ function Index() {
               Dashboard
             </Link>
           </nav>
-          <a
-            href="#start"
-            className="group inline-flex items-center gap-2 border border-emerald-deep px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-colors hover:bg-emerald-deep hover:text-cream"
-          >
-            Try the demo
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </a>
+          <DemoLeadDialog>
+            <button
+              type="button"
+              className="group inline-flex items-center gap-2 border border-emerald-deep px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-colors hover:bg-emerald-deep hover:text-cream"
+            >
+              Try the demo
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </button>
+          </DemoLeadDialog>
         </div>
       </header>
 
@@ -150,13 +153,15 @@ function Index() {
           </p>
 
           <div className="mt-12 flex flex-wrap items-center gap-4">
-            <a
-              href="#start"
-              className="group inline-flex items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-transform hover:-translate-y-0.5"
-            >
-              Try the demo
-              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </a>
+            <DemoLeadDialog>
+              <button
+                type="button"
+                className="group inline-flex items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-transform hover:-translate-y-0.5"
+              >
+                Try the demo
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </button>
+            </DemoLeadDialog>
             <Link
               to="/dashboard"
               className="inline-flex items-center gap-3 border border-cream/40 px-7 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-cream transition-colors hover:bg-cream/10"
@@ -294,13 +299,15 @@ function Index() {
             Step inside a live demo. No accounts, no friction — just the work, presented properly.
           </p>
           <div className="mt-12">
-            <a
-              href="#"
-              className="group inline-flex items-center gap-3 bg-gold px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-transform hover:-translate-y-0.5"
-            >
-              Try the demo
-              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </a>
+            <DemoLeadDialog>
+              <button
+                type="button"
+                className="group inline-flex items-center gap-3 bg-gold px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-deep transition-transform hover:-translate-y-0.5"
+              >
+                Try the demo
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </button>
+            </DemoLeadDialog>
           </div>
         </div>
       </section>
