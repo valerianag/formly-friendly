@@ -1,41 +1,44 @@
-# Form Builder Landing Page
+# Premium Redesign — FormFlow Landing
 
-## Goal
-Replace the placeholder homepage with a visually intentional landing page for a form builder app, inspired by Typeform's clean, friendly aesthetic.
+## Locked design tokens
+- Palette: deep emerald `#064e3b`, emerald `#0d7a5f`, gold `#c9a84c`, cream `#f5f0e0`
+- Headings: Syne (Google Fonts)
+- Body: Plus Jakarta Sans (Google Fonts)
+- Layout: full-width stacked cinematic bands
 
-## Scope
-- Only the landing page (`/`). No additional routes, auth, or backend.
-- Use existing shadcn/ui components and Tailwind design tokens.
+## Direction: "Emerald Theater"
+Editorial, gallery-like, high-contrast. Dark emerald hero with gold accents, alternating cream/emerald bands below — feels like a luxury brand book, not a SaaS template.
 
-## Plan
+## Changes
 
-### 1. Update root metadata
-- Update `src/routes/__root.tsx` and `src/routes/index.tsx` `<head>` with the app name ("FormFlow" or similar) and a real description.
+### 1. Fonts + tokens (`src/routes/__root.tsx` + `src/styles.css`)
+- Add Google Fonts `<link>` for Syne (600/700/800) and Plus Jakarta Sans (400/500/600) in `__root.tsx` head().
+- In `styles.css`, add `--font-display: "Syne"` and `--font-sans: "Plus Jakarta Sans"` under `@theme`.
+- Override semantic tokens to Emerald Prestige:
+  - `--background: #f5f0e0` (cream), `--foreground: #064e3b`
+  - `--primary: #064e3b`, `--primary-foreground: #f5f0e0`
+  - `--secondary: #0d7a5f`, accent gold `#c9a84c`
+  - Add custom tokens: `--color-gold`, `--color-emerald-deep`, `--color-emerald`, `--color-cream`
+- Set body font to Plus Jakarta, add base `font-display` for headings.
 
-### 2. Create landing page sections
-Create the following sections directly in `src/routes/index.tsx`:
+### 2. Landing page (`src/routes/index.tsx`)
+Full-width cinematic bands, each spanning 100vw with internal max-w container:
 
-**Hero**
-- Headline: "Build forms people actually want to fill out"
-- Subheadline: one sentence on conversational, beautiful forms
-- Primary CTA button: "Try a demo" (non-functional for now, as requested)
-- Clean, centered layout with generous whitespace
+- **Nav band** (cream): wordmark in Syne, gold dot accent, ghost link, slim "Try the demo" pill (emerald outline).
+- **Hero band** (deep emerald `#064e3b`, cream text): top eyebrow "FORM BUILDER · EST. 2026" with gold rule. Oversized Syne headline (clamp ~72–120px) with one phrase set in italic gold. Subhead in Plus Jakarta light cream. Two CTAs: solid gold "Try the demo" + ghost cream "See a sample". Bottom row: 3 inline stat/proof points separated by gold dots ("4.9 avg rating · 12k+ forms shipped · No-code").
+- **Marquee strip** (gold band, thin): scrolling small-caps logos / phrases ("Surveys · NPS · Onboarding · Lead capture · Feedback · Quizzes").
+- **Features band** (cream): section eyebrow + Syne section title. 4 features as full-width horizontal rows separated by hairline gold rules. Each row: big gold numeral (01–04) on left, title in Syne, body in Plus Jakarta on right, Lucide icon emerald. Generous vertical padding.
+- **Showcase band** (emerald `#0d7a5f`): a quote-style pull statement in oversized Syne italic, gold opening quote mark, attribution small-caps.
+- **CTA band** (deep emerald): centered Syne headline, single solid gold CTA, micro-copy in cream/60.
+- **Footer band** (cream): wordmark left, copyright center, tiny links right; gold hairline top border.
 
-**Features**
-- 3–4 feature cards with icons from `lucide-react`
-- Examples: drag-and-drop builder, conditional logic, beautiful templates, real-time analytics
-- Use `Card` or custom styled containers
+### 3. Micro-details
+- Hairline 1px gold borders (`border-gold/40`) instead of default border.
+- Buttons: solid gold w/ deep-emerald text for primary; emerald outline for secondary. Subtle translate on hover.
+- Add small uppercase tracking-widest labels everywhere ("section / 02").
+- Replace emoji-ish sparkle logo with a minimal gold monogram mark (Syne "F" in a thin emerald square w/ gold corner).
 
-**CTA Footer**
-- Closing headline + the same "Try a demo" button
-- Simple, focused, no distractions
-
-### 3. Visual direction
-- Light theme, friendly and approachable
-- Use the existing design system tokens (`--color-primary`, `--color-muted-foreground`, etc.)
-- Rounded corners, soft shadows, ample padding
-- Keep it simple: no gradients, no heavy imagery, no animations beyond subtle hover states
-
-## Files to modify
-- `src/routes/index.tsx` — full landing page content
-- `src/routes/__root.tsx` — update title and meta description
+## Files
+- `src/routes/__root.tsx` — add Google Fonts link tags
+- `src/styles.css` — palette overrides, font tokens, gold utility color
+- `src/routes/index.tsx` — full rewrite into cinematic bands
