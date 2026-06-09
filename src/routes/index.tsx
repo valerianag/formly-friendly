@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   MousePointerClick,
   GitBranch,
@@ -101,9 +101,9 @@ function Index() {
             <a href="#showcase" className="transition-colors hover:text-emerald-deep">
               Philosophy
             </a>
-            <a href="#start" className="transition-colors hover:text-emerald-deep">
-              Pricing
-            </a>
+            <Link to="/dashboard" className="transition-colors hover:text-emerald-deep">
+              Dashboard
+            </Link>
           </nav>
           <a
             href="#start"
@@ -157,12 +157,12 @@ function Index() {
               Try the demo
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </a>
-            <a
-              href="#showcase"
+            <Link
+              to="/dashboard"
               className="inline-flex items-center gap-3 border border-cream/40 px-7 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-cream transition-colors hover:bg-cream/10"
             >
-              See a sample
-            </a>
+              Go to dashboard
+            </Link>
           </div>
 
           <div className="mt-20 grid max-w-3xl grid-cols-1 gap-6 border-t border-gold/30 pt-8 sm:grid-cols-3">
