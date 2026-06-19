@@ -229,25 +229,25 @@ function EditForm() {
     }
   };
 
-  const move = async (id: string, dir: -1 | 1) => {
-    const idx = questions.findIndex((q) => q.id === id);
-    const swapIdx = idx + dir;
-    if (idx < 0 || swapIdx < 0 || swapIdx >= questions.length) return;
-    const a = questions[idx];
-    const b = questions[swapIdx];
-    const reordered = [...questions];
-    reordered[idx] = { ...b, position: a.position };
-    reordered[swapIdx] = { ...a, position: b.position };
-    setQuestions(reordered);
-    const { error: e1 } = await supabase
-      .from("questions")
-      .update({ position: b.position })
-      .eq("id", a.id);
-    const { error: e2 } = await supabase
-      .from("questions")
-      .update({ position: a.position })
-      .eq("id", b.id);
-    if (e1 || e2) {
+  const reorder = async (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const fromIdx = questions.findIndex((q) => q.id === sourceId);
+    const toIdx = questions.findIndex((q) => q.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const next = [...questions];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    const renumbered = next.map((q, i) => ({ ...q, position: i }));
+    const prev = questions;
+    setQuestions(renumbered);
+    const updates = await Promise.all(
+      renumbered
+        .filter((q, i) => prev.find((p) => p.id === q.id)?.position !== i)
+        .map((q) =>
+          supabase.from("questions").update({ position: q.position }).eq("id", q.id),
+        ),
+    );
+    if (updates.some((r) => r.error)) {
       toast.error("Couldn't reorder. Refresh to try again.");
       loadQuestions();
     }
