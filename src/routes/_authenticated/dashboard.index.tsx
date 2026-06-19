@@ -214,9 +214,9 @@ function Dashboard() {
                 <li key={f.id} className="border-b border-stone-100 py-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-base font-medium text-stone-900">{f.title}</h3>
+                      <h3 className="text-lg font-semibold tracking-tight text-stone-900">{f.title}</h3>
                       {f.description && (
-                        <p className="mt-1 text-sm text-stone-600">{f.description}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-stone-600">{f.description}</p>
                       )}
                       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] uppercase tracking-[0.2em] text-stone-400">
                         <span>{new Date(f.created_at).toLocaleString()}</span>
