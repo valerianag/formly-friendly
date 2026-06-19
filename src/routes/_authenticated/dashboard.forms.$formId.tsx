@@ -332,18 +332,19 @@ function EditForm() {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            onBlur={saveFormMeta}
             placeholder="Untitled form"
             className="w-full border-b border-stone-200 bg-transparent py-2 text-3xl font-medium text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            onBlur={saveFormMeta}
             placeholder="Add a description (optional)"
             rows={2}
             className="mt-4 w-full resize-none border-b border-stone-200 bg-transparent py-2 text-base text-stone-600 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
+          {isDirty && (
+            <p className="mt-3 text-xs text-stone-500">Unsaved changes — click Save to keep them.</p>
+          )}
         </div>
 
         <div className="mt-8 flex items-center justify-between">
