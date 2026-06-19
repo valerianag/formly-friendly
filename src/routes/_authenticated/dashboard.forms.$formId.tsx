@@ -21,9 +21,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { QuestionList, type Question, type QuestionType, type Answers } from "@/components/QuestionList";
 
 export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId")({
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
-      { title: `${loaderData?.title ?? "Edit form"} — FormFlow` },
+      { title: "Edit form — FormFlow" },
       { name: "description", content: "Edit your form questions." },
     ],
   }),
@@ -73,9 +73,9 @@ export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId")(
 type DbQuestion = {
   id: string;
   form_id: string;
-  type: QuestionType;
+  type: string;
   label: string;
-  options: { choices?: string[]; max?: number } | null;
+  options: unknown;
   position: number;
 };
 
@@ -110,9 +110,9 @@ function EditForm() {
     setQuestions(
       (data ?? []).map((q: DbQuestion) => ({
         id: q.id,
-        type: q.type,
+        type: q.type as QuestionType,
         label: q.label,
-        options: q.options ?? {},
+        options: ((q.options as Question["options"]) ?? {}),
         position: q.position,
       })),
     );
