@@ -6,9 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Question, QuestionType } from "@/components/QuestionList";
 
 export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId/responses")({
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
-      { title: `Responses: ${loaderData?.title ?? "Form"} — FormFlow` },
+      { title: "Responses — FormFlow" },
       { name: "description", content: "Responses to your form." },
     ],
   }),

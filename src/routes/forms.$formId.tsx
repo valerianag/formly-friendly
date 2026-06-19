@@ -6,18 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { QuestionList, type Question, type QuestionType, type Answers } from "@/components/QuestionList";
 
 export const Route = createFileRoute("/forms/$formId")({
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
-      { title: `${loaderData?.title ?? "Form"}` },
-      {
-        name: "description",
-        content: loaderData?.description ?? "Fill out this form.",
-      },
-      { property: "og:title", content: loaderData?.title ?? "Form" },
-      {
-        property: "og:description",
-        content: loaderData?.description ?? "Fill out this form.",
-      },
+      { title: "Form — FormFlow" },
+      { name: "description", content: "Fill out this form." },
     ],
   }),
   loader: async ({ params }) => {

@@ -151,7 +151,7 @@ function EditForm() {
         form_id: formId,
         type,
         label: defaults[type].label,
-        options: defaults[type].options,
+        options: defaults[type].options as never,
         position: nextPos,
       })
       .select("id,form_id,type,label,options,position")
@@ -181,7 +181,10 @@ function EditForm() {
     if (patch.options !== undefined) dbPatch.options = patch.options;
     if (patch.position !== undefined) dbPatch.position = patch.position;
     if (Object.keys(dbPatch).length === 0) return;
-    const { error } = await supabase.from("questions").update(dbPatch).eq("id", id);
+    const { error } = await supabase
+      .from("questions")
+      .update(dbPatch as never)
+      .eq("id", id);
     if (error) toast.error(error.message);
   };
 
