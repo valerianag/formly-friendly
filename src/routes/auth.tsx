@@ -28,9 +28,34 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
+function friendlyAuthError(message: string, mode: "login" | "signup"): string {
+  const m = message.toLowerCase();
+  if (mode === "login") {
+    if (m.includes("invalid login credentials") || m.includes("invalid_credentials")) {
+      return "We couldn't find an account with that email and password. Check your details or sign up.";
+    }
+    if (m.includes("email not confirmed")) {
+      return "Please confirm your email before signing in.";
+    }
+  }
+  if (mode === "signup") {
+    if (m.includes("already registered") || m.includes("user already")) {
+      return "An account with this email already exists. Try signing in instead.";
+    }
+    if (m.includes("password")) {
+      return message; // password rule messages from Supabase are already clear
+    }
+  }
+  if (m.includes("rate limit") || m.includes("too many")) {
+    return "Too many attempts. Please wait a moment and try again.";
+  }
+  return message;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const {
     register,
@@ -38,7 +63,14 @@ function AuthPage() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
+  const switchMode = (next: "login" | "signup") => {
+    setMode(next);
+    setAuthError(null);
+  };
+
   const onSubmit = async (values: Values) => {
+    setAuthError(null);
+
     if (mode === "signup") {
       const { error } = await supabase.auth.signUp({
         email: values.email,
@@ -46,11 +78,9 @@ function AuthPage() {
         options: { emailRedirectTo: `${window.location.origin}/dashboard` },
       });
       if (error) {
-        toast.error(error.message);
+        setAuthError(friendlyAuthError(error.message, "signup"));
         return;
       }
-      // With auto-confirm enabled, signUp also returns a session.
-      // Defensive fallback: sign in if no session yet.
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
         const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -58,7 +88,7 @@ function AuthPage() {
           password: values.password,
         });
         if (signInError) {
-          toast.error(signInError.message);
+          setAuthError(friendlyAuthError(signInError.message, "login"));
           return;
         }
       }
@@ -71,11 +101,12 @@ function AuthPage() {
       password: values.password,
     });
     if (error) {
-      toast.error(error.message);
+      setAuthError(friendlyAuthError(error.message, "login"));
       return;
     }
     navigate({ to: "/dashboard" });
   };
+
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
@@ -106,7 +137,7 @@ function AuthPage() {
         <div className="mt-8 inline-flex w-fit rounded-full border border-stone-200 bg-white p-1 text-xs">
           <button
             type="button"
-            onClick={() => setMode("login")}
+            onClick={() => switchMode("login")}
             className={`rounded-full px-4 py-1.5 transition-colors ${
               mode === "login" ? "bg-stone-900 text-stone-50" : "text-stone-600"
             }`}
@@ -115,7 +146,7 @@ function AuthPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMode("signup")}
+            onClick={() => switchMode("signup")}
             className={`rounded-full px-4 py-1.5 transition-colors ${
               mode === "signup" ? "bg-stone-900 text-stone-50" : "text-stone-600"
             }`}
@@ -152,6 +183,16 @@ function AuthPage() {
           />
           {errors.password && (
             <p className="mt-1 text-xs text-red-700">{errors.password.message}</p>
+          )}
+
+          {authError && (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            >
+              {authError}
+            </div>
           )}
 
           <button
