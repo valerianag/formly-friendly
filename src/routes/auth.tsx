@@ -28,9 +28,34 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
+function friendlyAuthError(message: string, mode: "login" | "signup"): string {
+  const m = message.toLowerCase();
+  if (mode === "login") {
+    if (m.includes("invalid login credentials") || m.includes("invalid_credentials")) {
+      return "We couldn't find an account with that email and password. Check your details or sign up.";
+    }
+    if (m.includes("email not confirmed")) {
+      return "Please confirm your email before signing in.";
+    }
+  }
+  if (mode === "signup") {
+    if (m.includes("already registered") || m.includes("user already")) {
+      return "An account with this email already exists. Try signing in instead.";
+    }
+    if (m.includes("password")) {
+      return message; // password rule messages from Supabase are already clear
+    }
+  }
+  if (m.includes("rate limit") || m.includes("too many")) {
+    return "Too many attempts. Please wait a moment and try again.";
+  }
+  return message;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const {
     register,
@@ -38,7 +63,14 @@ function AuthPage() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
+  const switchMode = (next: "login" | "signup") => {
+    setMode(next);
+    setAuthError(null);
+  };
+
   const onSubmit = async (values: Values) => {
+    setAuthError(null);
+
     if (mode === "signup") {
       const { error } = await supabase.auth.signUp({
         email: values.email,
@@ -46,11 +78,9 @@ function AuthPage() {
         options: { emailRedirectTo: `${window.location.origin}/dashboard` },
       });
       if (error) {
-        toast.error(error.message);
+        setAuthError(friendlyAuthError(error.message, "signup"));
         return;
       }
-      // With auto-confirm enabled, signUp also returns a session.
-      // Defensive fallback: sign in if no session yet.
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
         const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -58,7 +88,7 @@ function AuthPage() {
           password: values.password,
         });
         if (signInError) {
-          toast.error(signInError.message);
+          setAuthError(friendlyAuthError(signInError.message, "login"));
           return;
         }
       }
@@ -71,11 +101,12 @@ function AuthPage() {
       password: values.password,
     });
     if (error) {
-      toast.error(error.message);
+      setAuthError(friendlyAuthError(error.message, "login"));
       return;
     }
     navigate({ to: "/dashboard" });
   };
+
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
