@@ -100,7 +100,14 @@ function Dashboard() {
           Workspace
         </span>
         <h1 className="mt-3 text-4xl font-light leading-[1.1] tracking-tight md:text-5xl">
-          Welcome, <span className="font-medium">{user.email}</span>.
+          Welcome,{" "}
+          <span className="font-medium">
+            {(user.user_metadata?.display_name as string | undefined) ??
+              (user.user_metadata?.full_name as string | undefined) ??
+              (user.user_metadata?.name as string | undefined) ??
+              user.email}
+          </span>
+          .
         </h1>
         <p className="mt-4 max-w-xl text-base text-stone-600">
           Create a new form, then watch it appear in your library below.
