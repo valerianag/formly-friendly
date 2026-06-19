@@ -305,7 +305,7 @@ function EditForm() {
               type="button"
               onClick={saveFormMeta}
               disabled={!isDirty || saving}
-              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-50 hover:opacity-90 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-semibold text-stone-50 shadow-sm transition-colors hover:bg-stone-800 disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Saving…" : isDirty ? "Save" : "Saved"}
