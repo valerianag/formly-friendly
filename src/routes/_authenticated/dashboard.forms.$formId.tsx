@@ -451,21 +451,21 @@ function AddButton({
 function QuestionEditor({
   index,
   question,
-  isFirst,
-  isLast,
+  isDragging,
   onChange,
-  onMoveUp,
-  onMoveDown,
   onDelete,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
 }: {
   index: number;
   question: Question;
-  isFirst: boolean;
-  isLast: boolean;
+  isDragging: boolean;
   onChange: (patch: Partial<Question>) => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
   onDelete: () => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
 }) {
   const typeLabels: Record<QuestionType, string> = {
     text: "Text",
@@ -474,9 +474,27 @@ function QuestionEditor({
   };
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-6">
+    <div
+      onDragOver={onDragOver}
+      className={`rounded-2xl border border-stone-200 bg-white p-6 transition-opacity ${
+        isDragging ? "opacity-40" : ""
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move";
+              onDragStart();
+            }}
+            onDragEnd={onDragEnd}
+            aria-label="Drag to reorder"
+            className="cursor-grab rounded-md p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
           <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
             Question {index + 1}
           </span>
@@ -485,12 +503,6 @@ function QuestionEditor({
           </span>
         </div>
         <div className="flex items-center gap-1">
-          <IconBtn label="Move up" onClick={onMoveUp} disabled={isFirst}>
-            <ArrowUp className="h-3.5 w-3.5" />
-          </IconBtn>
-          <IconBtn label="Move down" onClick={onMoveDown} disabled={isLast}>
-            <ArrowDown className="h-3.5 w-3.5" />
-          </IconBtn>
           <IconBtn label="Delete" onClick={onDelete} danger>
             <Trash2 className="h-3.5 w-3.5" />
           </IconBtn>
