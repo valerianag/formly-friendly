@@ -305,7 +305,7 @@ function EditForm() {
               type="button"
               onClick={saveFormMeta}
               disabled={!isDirty || saving}
-              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-50 hover:opacity-90 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-semibold text-stone-50 shadow-sm transition-colors hover:bg-stone-800 disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Saving…" : isDirty ? "Save" : "Saved"}
@@ -324,31 +324,31 @@ function EditForm() {
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-12 lg:px-10">
-        <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
           Form editor
         </span>
 
-        <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 lg:p-8">
+        <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm lg:p-8">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Untitled form"
-            className="w-full border-b border-stone-200 bg-transparent py-2 text-3xl font-medium text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+            className="w-full border-b border-stone-200 bg-transparent py-2 text-4xl font-bold tracking-tight text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description (optional)"
             rows={2}
-            className="mt-4 w-full resize-none border-b border-stone-200 bg-transparent py-2 text-base text-stone-600 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+            className="mt-4 w-full resize-none border-b border-stone-200 bg-transparent py-2 text-base leading-relaxed text-stone-600 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
           {isDirty && (
             <p className="mt-3 text-xs text-stone-500">Unsaved changes — click Save to keep them.</p>
           )}
         </div>
 
-        <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-lg font-medium">Questions</h2>
+        <div className="mt-10 flex items-center justify-between">
+          <h2 className="text-2xl font-bold tracking-tight text-stone-900">Questions</h2>
           <button
             type="button"
             onClick={() => {
