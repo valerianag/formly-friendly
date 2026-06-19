@@ -72,8 +72,8 @@
   --radius: 0.75rem;
 
   /* Warm Stone */
-  --paper: oklch(0.978 0.004 80);   /* #F9F8F6 */
-  --ink: oklch(0.22 0.005 60);
+  --paper: oklch(0.978 0.006 150);   /* warm off-white with green hint */
+  --ink: oklch(0.24 0.05 150);       /* deep green ink */
 
   --background: var(--paper);
   --foreground: var(--ink);
