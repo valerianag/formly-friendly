@@ -86,11 +86,18 @@ function EditForm() {
 
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description ?? "");
+  const [savedTitle, setSavedTitle] = useState(initial.title);
+  const [savedDescription, setSavedDescription] = useState(initial.description ?? "");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [previewMode, setPreviewMode] = useState(false);
   const [previewAnswers, setPreviewAnswers] = useState<Answers>({});
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+
+  const isDirty = title !== savedTitle || description !== savedDescription;
 
   const shareUrl = useMemo(
     () => (typeof window !== "undefined" ? `${window.location.origin}/forms/${formId}` : ""),
@@ -124,13 +131,37 @@ function EditForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formId]);
 
-  // Save title/description on blur
   const saveFormMeta = async () => {
+    const nextTitle = title.trim() || "Untitled form";
+    const nextDescription = description.trim() ? description.trim() : null;
+    setSaving(true);
     const { error } = await supabase
       .from("forms")
-      .update({ title: title.trim() || "Untitled form", description: description.trim() || null })
+      .update({ title: nextTitle, description: nextDescription })
       .eq("id", formId);
-    if (error) toast.error(error.message);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setTitle(nextTitle);
+    setDescription(nextDescription ?? "");
+    setSavedTitle(nextTitle);
+    setSavedDescription(nextDescription ?? "");
+    toast.success("Form saved");
+  };
+
+  const deleteForm = async () => {
+    if (!window.confirm("Delete this form and all its questions and responses? This can't be undone.")) return;
+    setDeleting(true);
+    const { error } = await supabase.from("forms").delete().eq("id", formId);
+    setDeleting(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Form deleted");
+    navigate({ to: "/dashboard" });
   };
 
   const addQuestion = async (type: QuestionType) => {
