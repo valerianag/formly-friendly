@@ -139,12 +139,12 @@ function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-16 lg:px-10">
-        <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
           Workspace
         </span>
-        <h1 className="mt-3 text-4xl font-light leading-[1.1] tracking-tight md:text-5xl">
+        <h1 className="mt-3 text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl">
           Welcome,{" "}
-          <span className="font-medium">
+          <span className="font-bold text-stone-900">
             {(user.user_metadata?.display_name as string | undefined) ??
               (user.user_metadata?.full_name as string | undefined) ??
               (user.user_metadata?.name as string | undefined) ??
@@ -152,15 +152,15 @@ function Dashboard() {
           </span>
           .
         </h1>
-        <p className="mt-4 max-w-xl text-base text-stone-600">
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-600">
           Create a new form, then add questions and share it with respondents.
         </p>
 
         <form
           onSubmit={onSave}
-          className="mt-12 rounded-2xl border border-stone-200 bg-white p-6 lg:p-8"
+          className="mt-12 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm lg:p-8"
         >
-          <label className="block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
             Title
           </label>
           <input
@@ -168,10 +168,10 @@ function Dashboard() {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Customer feedback survey"
             required
-            className="mt-2 w-full border-b border-stone-200 bg-transparent py-2 text-xl font-medium text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+            className="mt-2 w-full border-b border-stone-200 bg-transparent py-2 text-xl font-semibold text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
 
-          <label className="mt-6 block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+          <label className="mt-6 block text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
             Description (optional)
           </label>
           <textarea
@@ -188,7 +188,7 @@ function Dashboard() {
             <button
               type="submit"
               disabled={loading || !title.trim()}
-              className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-6 py-3 text-sm font-medium text-stone-50 transition-transform active:scale-[0.98] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-6 py-3 text-sm font-semibold text-stone-50 shadow-sm transition-all hover:bg-stone-800 active:scale-[0.98] disabled:opacity-50"
             >
               {loading ? "Saving…" : "Save & add questions"}
               <ArrowUpRight className="h-4 w-4" />
@@ -198,8 +198,8 @@ function Dashboard() {
 
         <section className="mt-16">
           <div className="flex items-center justify-between border-b border-stone-200 pb-4">
-            <h2 className="text-lg font-medium">Your forms</h2>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-stone-500">
+            <h2 className="text-2xl font-bold tracking-tight text-stone-900">Your forms</h2>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
               {forms.length} total
             </span>
           </div>
