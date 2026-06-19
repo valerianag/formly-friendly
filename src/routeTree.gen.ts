@@ -12,7 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FormsFormIdRouteImport } from './routes/forms.$formId'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as AuthenticatedDashboardFormsFormIdRouteImport } from './routes/_authenticated/dashboard.forms.$formId'
+import { Route as AuthenticatedDashboardFormsFormIdResponsesRouteImport } from './routes/_authenticated/dashboard.forms.$formId.responses'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -28,46 +32,98 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FormsFormIdRoute = FormsFormIdRouteImport.update({
+  id: '/forms/$formId',
+  path: '/forms/$formId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDashboardIndexRoute =
+  AuthenticatedDashboardIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardFormsFormIdRoute =
+  AuthenticatedDashboardFormsFormIdRouteImport.update({
+    id: '/forms/$formId',
+    path: '/forms/$formId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardFormsFormIdResponsesRoute =
+  AuthenticatedDashboardFormsFormIdResponsesRouteImport.update({
+    id: '/responses',
+    path: '/responses',
+    getParentRoute: () => AuthenticatedDashboardFormsFormIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/forms/$formId': typeof FormsFormIdRoute
+  '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/forms/$formId': typeof AuthenticatedDashboardFormsFormIdRouteWithChildren
+  '/dashboard/forms/$formId/responses': typeof AuthenticatedDashboardFormsFormIdResponsesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/forms/$formId': typeof FormsFormIdRoute
+  '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/forms/$formId': typeof AuthenticatedDashboardFormsFormIdRouteWithChildren
+  '/dashboard/forms/$formId/responses': typeof AuthenticatedDashboardFormsFormIdResponsesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/forms/$formId': typeof FormsFormIdRoute
+  '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/forms/$formId': typeof AuthenticatedDashboardFormsFormIdRouteWithChildren
+  '/_authenticated/dashboard/forms/$formId/responses': typeof AuthenticatedDashboardFormsFormIdResponsesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/dashboard'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/dashboard'
+    | '/forms/$formId'
+    | '/dashboard/'
+    | '/dashboard/forms/$formId'
+    | '/dashboard/forms/$formId/responses'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/dashboard'
+  to:
+    | '/'
+    | '/auth'
+    | '/forms/$formId'
+    | '/dashboard'
+    | '/dashboard/forms/$formId'
+    | '/dashboard/forms/$formId/responses'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/dashboard'
+    | '/forms/$formId'
+    | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/forms/$formId'
+    | '/_authenticated/dashboard/forms/$formId/responses'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  FormsFormIdRoute: typeof FormsFormIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -93,6 +149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forms/$formId': {
+      id: '/forms/$formId'
+      path: '/forms/$formId'
+      fullPath: '/forms/$formId'
+      preLoaderRoute: typeof FormsFormIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -100,15 +163,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dashboard/': {
+      id: '/_authenticated/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/forms/$formId': {
+      id: '/_authenticated/dashboard/forms/$formId'
+      path: '/forms/$formId'
+      fullPath: '/dashboard/forms/$formId'
+      preLoaderRoute: typeof AuthenticatedDashboardFormsFormIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/forms/$formId/responses': {
+      id: '/_authenticated/dashboard/forms/$formId/responses'
+      path: '/responses'
+      fullPath: '/dashboard/forms/$formId/responses'
+      preLoaderRoute: typeof AuthenticatedDashboardFormsFormIdResponsesRouteImport
+      parentRoute: typeof AuthenticatedDashboardFormsFormIdRoute
+    }
   }
 }
 
+interface AuthenticatedDashboardFormsFormIdRouteChildren {
+  AuthenticatedDashboardFormsFormIdResponsesRoute: typeof AuthenticatedDashboardFormsFormIdResponsesRoute
+}
+
+const AuthenticatedDashboardFormsFormIdRouteChildren: AuthenticatedDashboardFormsFormIdRouteChildren =
+  {
+    AuthenticatedDashboardFormsFormIdResponsesRoute:
+      AuthenticatedDashboardFormsFormIdResponsesRoute,
+  }
+
+const AuthenticatedDashboardFormsFormIdRouteWithChildren =
+  AuthenticatedDashboardFormsFormIdRoute._addFileChildren(
+    AuthenticatedDashboardFormsFormIdRouteChildren,
+  )
+
+interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardFormsFormIdRoute: typeof AuthenticatedDashboardFormsFormIdRouteWithChildren
+}
+
+const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
+  {
+    AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardFormsFormIdRoute:
+      AuthenticatedDashboardFormsFormIdRouteWithChildren,
+  }
+
+const AuthenticatedDashboardRouteWithChildren =
+  AuthenticatedDashboardRoute._addFileChildren(
+    AuthenticatedDashboardRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -118,6 +234,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  FormsFormIdRoute: FormsFormIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

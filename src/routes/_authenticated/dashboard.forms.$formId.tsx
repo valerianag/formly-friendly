@@ -1,0 +1,558 @@
+import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Check,
+  Trash2,
+  Plus,
+  Eye,
+  EyeOff,
+  Type,
+  ListChecks,
+  Star,
+  MessageSquare,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { QuestionList, type Question, type QuestionType, type Answers } from "@/components/QuestionList";
+
+export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId")({
+  head: () => ({
+    meta: [
+      { title: "Edit form — FormFlow" },
+      { name: "description", content: "Edit your form questions." },
+    ],
+  }),
+  loader: async ({ params }) => {
+    const { data, error } = await supabase
+      .from("forms")
+      .select("id,title,description")
+      .eq("id", params.formId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw notFound();
+    return data;
+  },
+  errorComponent: ({ error, reset }) => (
+    <div className="flex min-h-screen items-center justify-center px-6 text-center">
+      <div>
+        <p className="text-sm text-red-700">{error.message}</p>
+        <button
+          type="button"
+          onClick={reset}
+          className="mt-4 rounded-full border border-stone-200 px-4 py-2 text-xs font-medium text-stone-900 hover:bg-stone-100"
+        >
+          Retry
+        </button>
+      </div>
+    </div>
+  ),
+  notFoundComponent: () => (
+    <div className="flex min-h-screen items-center justify-center px-6 text-center">
+      <div>
+        <h1 className="text-xl font-semibold text-stone-900">Form not found</h1>
+        <p className="mt-2 text-sm text-stone-600">
+          It may have been deleted, or you don't have access.
+        </p>
+        <Link
+          to="/dashboard"
+          className="mt-4 inline-flex items-center gap-2 rounded-full border border-stone-200 px-4 py-2 text-xs font-medium text-stone-900 hover:bg-stone-100"
+        >
+          Back to dashboard
+        </Link>
+      </div>
+    </div>
+  ),
+  component: EditForm,
+});
+
+type DbQuestion = {
+  id: string;
+  form_id: string;
+  type: string;
+  label: string;
+  options: unknown;
+  position: number;
+};
+
+function EditForm() {
+  const { formId } = Route.useParams();
+  const initial = Route.useLoaderData();
+  const navigate = useNavigate();
+
+  const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description ?? "");
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [previewAnswers, setPreviewAnswers] = useState<Answers>({});
+  const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const shareUrl = useMemo(
+    () => (typeof window !== "undefined" ? `${window.location.origin}/forms/${formId}` : ""),
+    [formId],
+  );
+
+  const loadQuestions = async () => {
+    const { data, error } = await supabase
+      .from("questions")
+      .select("id,form_id,type,label,options,position")
+      .eq("form_id", formId)
+      .order("position", { ascending: true });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setQuestions(
+      (data ?? []).map((q: DbQuestion) => ({
+        id: q.id,
+        type: q.type as QuestionType,
+        label: q.label,
+        options: ((q.options as Question["options"]) ?? {}),
+        position: q.position,
+      })),
+    );
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadQuestions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formId]);
+
+  // Save title/description on blur
+  const saveFormMeta = async () => {
+    const { error } = await supabase
+      .from("forms")
+      .update({ title: title.trim() || "Untitled form", description: description.trim() || null })
+      .eq("id", formId);
+    if (error) toast.error(error.message);
+  };
+
+  const addQuestion = async (type: QuestionType) => {
+    const defaults: Record<QuestionType, { label: string; options: Record<string, unknown> }> = {
+      text: { label: "Short answer question", options: {} },
+      multiple_choice: {
+        label: "Multiple choice question",
+        options: { choices: ["Option 1", "Option 2"] },
+      },
+      rating: { label: "How would you rate this?", options: { max: 5 } },
+    };
+    const nextPos = questions.length
+      ? Math.max(...questions.map((q) => q.position)) + 1
+      : 0;
+    const { data, error } = await supabase
+      .from("questions")
+      .insert({
+        form_id: formId,
+        type,
+        label: defaults[type].label,
+        options: defaults[type].options as never,
+        position: nextPos,
+      })
+      .select("id,form_id,type,label,options,position")
+      .single();
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    if (data) {
+      setQuestions((prev) => [
+        ...prev,
+        {
+          id: data.id,
+          type: data.type as QuestionType,
+          label: data.label,
+          options: (data.options as Question["options"]) ?? {},
+          position: data.position,
+        },
+      ]);
+    }
+  };
+
+  const updateQuestion = async (id: string, patch: Partial<Question>) => {
+    setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+    const dbPatch: Record<string, unknown> = {};
+    if (patch.label !== undefined) dbPatch.label = patch.label;
+    if (patch.options !== undefined) dbPatch.options = patch.options;
+    if (patch.position !== undefined) dbPatch.position = patch.position;
+    if (Object.keys(dbPatch).length === 0) return;
+    const { error } = await supabase
+      .from("questions")
+      .update(dbPatch as never)
+      .eq("id", id);
+    if (error) toast.error(error.message);
+  };
+
+  const deleteQuestion = async (id: string) => {
+    const prev = questions;
+    setQuestions((qs) => qs.filter((q) => q.id !== id));
+    const { error } = await supabase.from("questions").delete().eq("id", id);
+    if (error) {
+      toast.error(error.message);
+      setQuestions(prev);
+    }
+  };
+
+  const move = async (id: string, dir: -1 | 1) => {
+    const idx = questions.findIndex((q) => q.id === id);
+    const swapIdx = idx + dir;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= questions.length) return;
+    const a = questions[idx];
+    const b = questions[swapIdx];
+    const reordered = [...questions];
+    reordered[idx] = { ...b, position: a.position };
+    reordered[swapIdx] = { ...a, position: b.position };
+    setQuestions(reordered);
+    const { error: e1 } = await supabase
+      .from("questions")
+      .update({ position: b.position })
+      .eq("id", a.id);
+    const { error: e2 } = await supabase
+      .from("questions")
+      .update({ position: a.position })
+      .eq("id", b.id);
+    if (e1 || e2) {
+      toast.error("Couldn't reorder. Refresh to try again.");
+      loadQuestions();
+    }
+  };
+
+  const copyShare = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      toast.success("Share link copied");
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error("Couldn't copy. URL: " + shareUrl);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <header className="border-b border-stone-200">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-6 lg:px-10">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-stone-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to dashboard
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/dashboard/forms/$formId/responses"
+              params={{ formId }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-900 hover:bg-stone-100"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              Responses
+            </Link>
+            <button
+              type="button"
+              onClick={copyShare}
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-900 hover:bg-stone-100"
+            >
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? "Copied" : "Copy link"}
+            </button>
+            <a
+              href={shareUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-50 hover:opacity-90"
+            >
+              Open
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-6 py-12 lg:px-10">
+        <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+          Form editor
+        </span>
+
+        <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 lg:p-8">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={saveFormMeta}
+            placeholder="Untitled form"
+            className="w-full border-b border-stone-200 bg-transparent py-2 text-3xl font-medium text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+          />
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            onBlur={saveFormMeta}
+            placeholder="Add a description (optional)"
+            rows={2}
+            className="mt-4 w-full resize-none border-b border-stone-200 bg-transparent py-2 text-base text-stone-600 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+          />
+        </div>
+
+        <div className="mt-8 flex items-center justify-between">
+          <h2 className="text-lg font-medium">Questions</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewAnswers({});
+              setPreviewMode((p) => !p);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-900 hover:bg-stone-100"
+          >
+            {previewMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            {previewMode ? "Exit preview" : "Preview"}
+          </button>
+        </div>
+
+        {previewMode ? (
+          <div className="mt-6">
+            <QuestionList
+              questions={questions}
+              answers={previewAnswers}
+              onChange={(qid, v) => setPreviewAnswers((prev) => ({ ...prev, [qid]: v }))}
+            />
+          </div>
+        ) : (
+          <div className="mt-6 space-y-4">
+            {loading ? (
+              <p className="py-10 text-center text-sm text-stone-500">Loading questions…</p>
+            ) : questions.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
+                No questions yet. Add your first below.
+              </p>
+            ) : (
+              questions.map((q, i) => (
+                <QuestionEditor
+                  key={q.id}
+                  index={i}
+                  question={q}
+                  isFirst={i === 0}
+                  isLast={i === questions.length - 1}
+                  onChange={(patch) => updateQuestion(q.id, patch)}
+                  onMoveUp={() => move(q.id, -1)}
+                  onMoveDown={() => move(q.id, 1)}
+                  onDelete={() => deleteQuestion(q.id)}
+                />
+              ))
+            )}
+
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-4">
+              <p className="px-2 pb-2 text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+                Add a question
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <AddButton icon={<Type className="h-3.5 w-3.5" />} onClick={() => addQuestion("text")}>
+                  Text
+                </AddButton>
+                <AddButton
+                  icon={<ListChecks className="h-3.5 w-3.5" />}
+                  onClick={() => addQuestion("multiple_choice")}
+                >
+                  Multiple choice
+                </AddButton>
+                <AddButton
+                  icon={<Star className="h-3.5 w-3.5" />}
+                  onClick={() => addQuestion("rating")}
+                >
+                  Rating
+                </AddButton>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function AddButton({
+  icon,
+  onClick,
+  children,
+}: {
+  icon: React.ReactNode;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-900 hover:bg-stone-100"
+    >
+      <Plus className="h-3.5 w-3.5" />
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+function QuestionEditor({
+  index,
+  question,
+  isFirst,
+  isLast,
+  onChange,
+  onMoveUp,
+  onMoveDown,
+  onDelete,
+}: {
+  index: number;
+  question: Question;
+  isFirst: boolean;
+  isLast: boolean;
+  onChange: (patch: Partial<Question>) => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onDelete: () => void;
+}) {
+  const typeLabels: Record<QuestionType, string> = {
+    text: "Text",
+    multiple_choice: "Multiple choice",
+    rating: "Rating",
+  };
+
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+            Question {index + 1}
+          </span>
+          <span className="rounded-full border border-stone-200 px-2 py-0.5 text-[10px] uppercase tracking-[0.18em] text-stone-600">
+            {typeLabels[question.type]}
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <IconBtn label="Move up" onClick={onMoveUp} disabled={isFirst}>
+            <ArrowUp className="h-3.5 w-3.5" />
+          </IconBtn>
+          <IconBtn label="Move down" onClick={onMoveDown} disabled={isLast}>
+            <ArrowDown className="h-3.5 w-3.5" />
+          </IconBtn>
+          <IconBtn label="Delete" onClick={onDelete} danger>
+            <Trash2 className="h-3.5 w-3.5" />
+          </IconBtn>
+        </div>
+      </div>
+
+      <input
+        value={question.label}
+        onChange={(e) => onChange({ label: e.target.value })}
+        onBlur={(e) => onChange({ label: e.target.value })}
+        placeholder="Question text"
+        className="mt-3 w-full border-b border-stone-200 bg-transparent py-2 text-base font-medium text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+      />
+
+      {question.type === "multiple_choice" && (
+        <ChoicesEditor
+          choices={question.options.choices ?? []}
+          onChange={(choices) => onChange({ options: { ...question.options, choices } })}
+        />
+      )}
+
+      {question.type === "rating" && (
+        <div className="mt-4 flex items-center gap-3 text-sm text-stone-600">
+          <span>Scale</span>
+          <select
+            value={question.options.max ?? 5}
+            onChange={(e) =>
+              onChange({ options: { ...question.options, max: Number(e.target.value) } })
+            }
+            className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm focus:border-stone-900 focus:outline-none"
+          >
+            {[3, 5, 7, 10].map((n) => (
+              <option key={n} value={n}>
+                1–{n}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {question.type === "text" && (
+        <p className="mt-3 text-xs text-stone-500">Respondents type their own answer.</p>
+      )}
+    </div>
+  );
+}
+
+function ChoicesEditor({
+  choices,
+  onChange,
+}: {
+  choices: string[];
+  onChange: (next: string[]) => void;
+}) {
+  return (
+    <div className="mt-4 space-y-2">
+      {choices.map((c, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <input
+            value={c}
+            onChange={(e) => {
+              const next = [...choices];
+              next[i] = e.target.value;
+              onChange(next);
+            }}
+            placeholder={`Option ${i + 1}`}
+            className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm focus:border-stone-900 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => onChange(choices.filter((_, idx) => idx !== i))}
+            disabled={choices.length <= 1}
+            aria-label="Remove choice"
+            className="rounded-full border border-stone-200 p-1.5 text-stone-600 hover:bg-stone-100 disabled:opacity-40"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange([...choices, `Option ${choices.length + 1}`])}
+        className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-900 hover:bg-stone-100"
+      >
+        <Plus className="h-3.5 w-3.5" />
+        Add option
+      </button>
+    </div>
+  );
+}
+
+function IconBtn({
+  children,
+  label,
+  onClick,
+  disabled,
+  danger,
+}: {
+  children: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`rounded-full border border-stone-200 p-1.5 transition-colors disabled:opacity-40 ${
+        danger ? "text-red-700 hover:bg-red-50" : "text-stone-700 hover:bg-stone-100"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
