@@ -384,12 +384,15 @@ function EditForm() {
                   key={q.id}
                   index={i}
                   question={q}
-                  isFirst={i === 0}
-                  isLast={i === questions.length - 1}
+                  isDragging={dragId === q.id}
                   onChange={(patch) => updateQuestion(q.id, patch)}
-                  onMoveUp={() => move(q.id, -1)}
-                  onMoveDown={() => move(q.id, 1)}
                   onDelete={() => deleteQuestion(q.id)}
+                  onDragStart={() => setDragId(q.id)}
+                  onDragEnd={() => setDragId(null)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragId && dragId !== q.id) reorder(dragId, q.id);
+                  }}
                 />
               ))
             )}
