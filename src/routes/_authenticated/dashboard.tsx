@@ -1,9 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — FormFlow" },
@@ -21,6 +21,9 @@ type FormRow = {
 };
 
 function Dashboard() {
+  const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [forms, setForms] = useState<FormRow[]>([]);
@@ -30,7 +33,7 @@ function Dashboard() {
   const load = async () => {
     const { data, error } = await supabase
       .from("forms")
-      .select("*")
+      .select("id,title,description,created_at")
       .order("created_at", { ascending: false });
     if (error) setError(error.message);
     else setForms(data ?? []);
@@ -58,6 +61,11 @@ function Dashboard() {
     load();
   };
 
+  const onSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  };
+
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <header className="border-b border-stone-200">
@@ -68,13 +76,22 @@ function Dashboard() {
             </div>
             <span className="text-base font-semibold tracking-tight">FormFlow</span>
           </Link>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-stone-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to site
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-stone-900"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to site
+            </Link>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex items-center rounded-full border border-stone-200 px-4 py-2 text-xs font-medium text-stone-900 transition-colors hover:bg-stone-100"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
@@ -83,7 +100,7 @@ function Dashboard() {
           Workspace
         </span>
         <h1 className="mt-3 text-4xl font-light leading-[1.1] tracking-tight md:text-5xl">
-          <span className="font-medium">Dashboard</span>
+          Welcome, <span className="font-medium">{user.email}</span>.
         </h1>
         <p className="mt-4 max-w-xl text-base text-stone-600">
           Create a new form, then watch it appear in your library below.
