@@ -3,8 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
-  ArrowDown,
-  ArrowUp,
   Copy,
   Check,
   Trash2,
@@ -15,6 +13,8 @@ import {
   ListChecks,
   Star,
   MessageSquare,
+  GripVertical,
+  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -86,11 +86,18 @@ function EditForm() {
 
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description ?? "");
+  const [savedTitle, setSavedTitle] = useState(initial.title);
+  const [savedDescription, setSavedDescription] = useState(initial.description ?? "");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [previewMode, setPreviewMode] = useState(false);
   const [previewAnswers, setPreviewAnswers] = useState<Answers>({});
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+
+  const isDirty = title !== savedTitle || description !== savedDescription;
 
   const shareUrl = useMemo(
     () => (typeof window !== "undefined" ? `${window.location.origin}/forms/${formId}` : ""),
@@ -124,13 +131,37 @@ function EditForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formId]);
 
-  // Save title/description on blur
   const saveFormMeta = async () => {
+    const nextTitle = title.trim() || "Untitled form";
+    const nextDescription = description.trim() ? description.trim() : null;
+    setSaving(true);
     const { error } = await supabase
       .from("forms")
-      .update({ title: title.trim() || "Untitled form", description: description.trim() || null })
+      .update({ title: nextTitle, description: nextDescription })
       .eq("id", formId);
-    if (error) toast.error(error.message);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setTitle(nextTitle);
+    setDescription(nextDescription ?? "");
+    setSavedTitle(nextTitle);
+    setSavedDescription(nextDescription ?? "");
+    toast.success("Form saved");
+  };
+
+  const deleteForm = async () => {
+    if (!window.confirm("Delete this form and all its questions and responses? This can't be undone.")) return;
+    setDeleting(true);
+    const { error } = await supabase.from("forms").delete().eq("id", formId);
+    setDeleting(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Form deleted");
+    navigate({ to: "/dashboard" });
   };
 
   const addQuestion = async (type: QuestionType) => {
@@ -198,25 +229,25 @@ function EditForm() {
     }
   };
 
-  const move = async (id: string, dir: -1 | 1) => {
-    const idx = questions.findIndex((q) => q.id === id);
-    const swapIdx = idx + dir;
-    if (idx < 0 || swapIdx < 0 || swapIdx >= questions.length) return;
-    const a = questions[idx];
-    const b = questions[swapIdx];
-    const reordered = [...questions];
-    reordered[idx] = { ...b, position: a.position };
-    reordered[swapIdx] = { ...a, position: b.position };
-    setQuestions(reordered);
-    const { error: e1 } = await supabase
-      .from("questions")
-      .update({ position: b.position })
-      .eq("id", a.id);
-    const { error: e2 } = await supabase
-      .from("questions")
-      .update({ position: a.position })
-      .eq("id", b.id);
-    if (e1 || e2) {
+  const reorder = async (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const fromIdx = questions.findIndex((q) => q.id === sourceId);
+    const toIdx = questions.findIndex((q) => q.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const next = [...questions];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    const renumbered = next.map((q, i) => ({ ...q, position: i }));
+    const prev = questions;
+    setQuestions(renumbered);
+    const updates = await Promise.all(
+      renumbered
+        .filter((q, i) => prev.find((p) => p.id === q.id)?.position !== i)
+        .map((q) =>
+          supabase.from("questions").update({ position: q.position }).eq("id", q.id),
+        ),
+    );
+    if (updates.some((r) => r.error)) {
       toast.error("Couldn't reorder. Refresh to try again.");
       loadQuestions();
     }
@@ -261,11 +292,29 @@ function EditForm() {
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? "Copied" : "Copy link"}
             </button>
+            <button
+              type="button"
+              onClick={deleteForm}
+              disabled={deleting}
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
+            <button
+              type="button"
+              onClick={saveFormMeta}
+              disabled={!isDirty || saving}
+              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-50 hover:opacity-90 disabled:opacity-40"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {saving ? "Saving…" : isDirty ? "Save" : "Saved"}
+            </button>
             <a
               href={shareUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-50 hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-900 hover:bg-stone-100"
             >
               Open
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -283,18 +332,19 @@ function EditForm() {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            onBlur={saveFormMeta}
             placeholder="Untitled form"
             className="w-full border-b border-stone-200 bg-transparent py-2 text-3xl font-medium text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            onBlur={saveFormMeta}
             placeholder="Add a description (optional)"
             rows={2}
             className="mt-4 w-full resize-none border-b border-stone-200 bg-transparent py-2 text-base text-stone-600 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
+          {isDirty && (
+            <p className="mt-3 text-xs text-stone-500">Unsaved changes — click Save to keep them.</p>
+          )}
         </div>
 
         <div className="mt-8 flex items-center justify-between">
@@ -334,12 +384,15 @@ function EditForm() {
                   key={q.id}
                   index={i}
                   question={q}
-                  isFirst={i === 0}
-                  isLast={i === questions.length - 1}
+                  isDragging={dragId === q.id}
                   onChange={(patch) => updateQuestion(q.id, patch)}
-                  onMoveUp={() => move(q.id, -1)}
-                  onMoveDown={() => move(q.id, 1)}
                   onDelete={() => deleteQuestion(q.id)}
+                  onDragStart={() => setDragId(q.id)}
+                  onDragEnd={() => setDragId(null)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragId && dragId !== q.id) reorder(dragId, q.id);
+                  }}
                 />
               ))
             )}
@@ -398,21 +451,21 @@ function AddButton({
 function QuestionEditor({
   index,
   question,
-  isFirst,
-  isLast,
+  isDragging,
   onChange,
-  onMoveUp,
-  onMoveDown,
   onDelete,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
 }: {
   index: number;
   question: Question;
-  isFirst: boolean;
-  isLast: boolean;
+  isDragging: boolean;
   onChange: (patch: Partial<Question>) => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
   onDelete: () => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
 }) {
   const typeLabels: Record<QuestionType, string> = {
     text: "Text",
@@ -421,9 +474,27 @@ function QuestionEditor({
   };
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-6">
+    <div
+      onDragOver={onDragOver}
+      className={`rounded-2xl border border-stone-200 bg-white p-6 transition-opacity ${
+        isDragging ? "opacity-40" : ""
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move";
+              onDragStart();
+            }}
+            onDragEnd={onDragEnd}
+            aria-label="Drag to reorder"
+            className="cursor-grab rounded-md p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
           <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
             Question {index + 1}
           </span>
@@ -432,12 +503,6 @@ function QuestionEditor({
           </span>
         </div>
         <div className="flex items-center gap-1">
-          <IconBtn label="Move up" onClick={onMoveUp} disabled={isFirst}>
-            <ArrowUp className="h-3.5 w-3.5" />
-          </IconBtn>
-          <IconBtn label="Move down" onClick={onMoveDown} disabled={isLast}>
-            <ArrowDown className="h-3.5 w-3.5" />
-          </IconBtn>
           <IconBtn label="Delete" onClick={onDelete} danger>
             <Trash2 className="h-3.5 w-3.5" />
           </IconBtn>
