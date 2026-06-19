@@ -1,26 +1,41 @@
-# Contact form for "Try the demo"
+# Minimal Warm Stone Redesign
 
-## What you'll get
-- Clicking any "Try the demo" button (nav, hero, CTA section) opens a modal with **Name** and **Phone** fields.
-- On submit, the contact is saved to the database and a thank-you confirmation replaces the form.
-- Validation: name required (2–100 chars), phone required (basic phone format, 7–20 chars).
-- Existing "Go to dashboard" hero button is unchanged and still links to `/dashboard`.
+Apply the selected "Warm stone" direction across the landing page, dashboard, and demo lead dialog. Strip the current colorful/gradient styling for a calm, neutral, paper-like feel.
 
-## Database
-New table `leads`:
-- `name` (text)
-- `phone` (text)
-- Anyone (including signed-out visitors) can insert, matching the current public posture of the app.
-- Reads restricted (no public SELECT) so contact details aren't exposed via the public API.
+## Visual language
 
-## Technical details
-- Create `src/components/DemoLeadDialog.tsx` using existing shadcn `Dialog`, `Input`, `Label`, `Button`, and `sonner` toast.
-- Use `zod` + `react-hook-form` (both already in the template) for validation.
-- Insert via `supabase.from("leads").insert(...)` from the browser client.
-- In `src/routes/index.tsx`, replace the three `<a href="#start">Try the demo</a>` / dashboard CTA triggers with a `<DialogTrigger>` button wrapping the existing styling. The hero secondary "Go to dashboard" link stays as-is.
-- Migration adds `leads` table with GRANT INSERT to `anon`/`authenticated`, RLS enabled, and an INSERT policy `WITH CHECK (true)`. No SELECT policy → reads blocked by default.
+- Background: `#F9F8F6` (warm off-white)
+- Foreground: stone-900 for text, stone-600 for body, stone-500/400 for meta
+- Accent: stone-900 (no purple/blue/gradients)
+- Borders: stone-200 hairlines, no heavy shadows
+- Type: Inter, weights 300/400/500/600. Headings use light + medium mix for the editorial feel.
+- Radius: rounded-xl/2xl
+- Eyebrow labels: 11px uppercase, tracking-[0.2em], stone-500
+
+## Token updates (`src/styles.css`)
+
+Replace existing color tokens (background, foreground, primary, secondary, muted, accent, border, card, ring) with stone-based oklch values matching the prototype. Remove gradient and glow tokens or neutralize them. Keep semantic names so shadcn components stay wired.
+
+## Landing page (`src/routes/index.tsx`)
+
+- Top nav: just wordmark + minimal text links (Features, Dashboard, "Try the demo"). No colored buttons.
+- Hero: small stone-900 circular icon, eyebrow "Now available", large light-weight headline with one bold span, short stone-600 paragraph, two stacked CTAs (primary stone-900 "Try the demo" → opens dialog; ghost border "Go to dashboard" → /dashboard).
+- Replace existing colorful sections with simple stone-toned sections: features as plain bordered cards (no gradient backgrounds), quiet section dividers.
+- Remove decorative blurs/gradients.
+
+## Dashboard (`src/routes/dashboard.tsx`)
+
+- Match same background, type scale, and button styles.
+- Heading "Dashboard" in light + medium serif-like Inter mix; eyebrow above.
+- Form card: white surface, stone-200 border, no shadow stack.
+- Saved forms list: minimal rows separated by stone-100 dividers.
+
+## Demo lead dialog (`src/components/DemoLeadDialog.tsx`)
+
+- Restyle inputs and buttons to match (stone-900 primary button, stone borders, no purple).
+- Keep all existing form/validation/Supabase logic untouched.
 
 ## Out of scope
-- No admin view of submitted leads (can be added later).
-- No SMS/email notifications.
-- No authentication.
+
+- No changes to data fetching, routes, schemas, or business logic.
+- No new pages, no new dependencies (Inter already loadable via existing setup; if not present, add a `<link>` in `__root.tsx` head).

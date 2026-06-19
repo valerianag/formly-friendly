@@ -60,46 +60,43 @@ export function DemoLeadDialog({ children }: { children: ReactNode }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="border-gold/40 bg-cream text-emerald-deep sm:max-w-md">
+      <DialogContent className="border-stone-200 bg-stone-50 text-stone-900 sm:max-w-md">
         {done ? (
           <div className="py-6 text-center">
-            <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center bg-gold">
-              <ArrowUpRight className="h-5 w-5 text-emerald-deep" />
+            <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-stone-900">
+              <ArrowUpRight className="h-5 w-5 text-stone-50" />
             </div>
-            <DialogTitle className="font-display text-2xl font-bold">
+            <DialogTitle className="text-2xl font-medium">
               We'll be in touch.
             </DialogTitle>
-            <DialogDescription className="mt-3 text-emerald-deep/70">
+            <DialogDescription className="mt-3 text-stone-600">
               Thanks — a member of our team will reach out shortly.
             </DialogDescription>
           </div>
         ) : (
           <>
             <DialogHeader>
-              <div className="mb-3 flex items-center gap-3">
-                <span className="h-px w-8 bg-gold" />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.32em] text-emerald">
-                  Request a demo
-                </span>
-              </div>
-              <DialogTitle className="font-display text-3xl font-bold leading-tight">
+              <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+                Request a demo
+              </span>
+              <DialogTitle className="mt-2 text-2xl font-medium leading-tight">
                 Leave your details.
               </DialogTitle>
-              <DialogDescription className="text-emerald-deep/70">
+              <DialogDescription className="text-stone-600">
                 We'll reach out with access to the demo.
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-5">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald">
+                <label className="block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
                   Name
                 </label>
                 <input
                   {...register("name")}
                   autoComplete="name"
                   placeholder="Your full name"
-                  className="mt-2 w-full border-b border-emerald-deep/30 bg-transparent py-2 text-lg text-emerald-deep placeholder:text-emerald-deep/30 focus:border-emerald-deep focus:outline-none"
+                  className="mt-2 w-full border-b border-stone-200 bg-transparent py-2 text-base text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
                 />
                 {errors.name && (
                   <p className="mt-1 text-xs text-red-700">{errors.name.message}</p>
@@ -107,7 +104,7 @@ export function DemoLeadDialog({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald">
+                <label className="block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
                   Phone
                 </label>
                 <input
@@ -115,7 +112,7 @@ export function DemoLeadDialog({ children }: { children: ReactNode }) {
                   type="tel"
                   autoComplete="tel"
                   placeholder="+1 555 123 4567"
-                  className="mt-2 w-full border-b border-emerald-deep/30 bg-transparent py-2 text-lg text-emerald-deep placeholder:text-emerald-deep/30 focus:border-emerald-deep focus:outline-none"
+                  className="mt-2 w-full border-b border-stone-200 bg-transparent py-2 text-base text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
                 />
                 {errors.phone && (
                   <p className="mt-1 text-xs text-red-700">{errors.phone.message}</p>
@@ -125,7 +122,7 @@ export function DemoLeadDialog({ children }: { children: ReactNode }) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-2 inline-flex w-full items-center justify-center gap-3 bg-emerald-deep px-7 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-7 py-4 text-sm font-medium text-stone-50 transition-transform active:scale-[0.98] disabled:opacity-50"
               >
                 {isSubmitting ? "Sending…" : "Request demo"}
                 <ArrowUpRight className="h-4 w-4" />
