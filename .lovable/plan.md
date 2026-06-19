@@ -1,41 +1,41 @@
-# Minimal Warm Stone Redesign
+# Auth + per-user dashboard
 
-Apply the selected "Warm stone" direction across the landing page, dashboard, and demo lead dialog. Strip the current colorful/gradient styling for a calm, neutral, paper-like feel.
+Add email/password authentication and scope the existing dashboard so each user only sees their own forms. No profiles table — welcome users by email.
 
-## Visual language
+## Database
 
-- Background: `#F9F8F6` (warm off-white)
-- Foreground: stone-900 for text, stone-600 for body, stone-500/400 for meta
-- Accent: stone-900 (no purple/blue/gradients)
-- Borders: stone-200 hairlines, no heavy shadows
-- Type: Inter, weights 300/400/500/600. Headings use light + medium mix for the editorial feel.
-- Radius: rounded-xl/2xl
-- Eyebrow labels: 11px uppercase, tracking-[0.2em], stone-500
+Migration on `public.forms`:
+- Add `user_id uuid` column referencing the auth user, `NOT NULL`, default `auth.uid()` so inserts auto-fill it.
+- Drop the existing public RLS policies (`Anyone can create forms`, `Anyone can view forms`).
+- Add policies scoped to `auth.uid() = user_id` for SELECT, INSERT, UPDATE, DELETE — authenticated only.
+- Update GRANTs to remove `anon` (only `authenticated` + `service_role`).
+- Backfilling existing rows: there's no owner for them, so they'll be deleted in the migration (the user said the dashboard is the only way they're created and we're shifting model).
 
-## Token updates (`src/styles.css`)
+## Auth configuration
 
-Replace existing color tokens (background, foreground, primary, secondary, muted, accent, border, card, ring) with stone-based oklch values matching the prototype. Remove gradient and glow tokens or neutralize them. Keep semantic names so shadcn components stay wired.
+- Enable email/password (default). Auto-confirm email signups so users can log in immediately after signup without a confirmation email — this matches "after signing up, users should be logged in automatically".
+- Disable anonymous sign-ups.
+- No social providers (user asked for email + password only).
 
-## Landing page (`src/routes/index.tsx`)
+## Routes
 
-- Top nav: just wordmark + minimal text links (Features, Dashboard, "Try the demo"). No colored buttons.
-- Hero: small stone-900 circular icon, eyebrow "Now available", large light-weight headline with one bold span, short stone-600 paragraph, two stacked CTAs (primary stone-900 "Try the demo" → opens dialog; ghost border "Go to dashboard" → /dashboard).
-- Replace existing colorful sections with simple stone-toned sections: features as plain bordered cards (no gradient backgrounds), quiet section dividers.
-- Remove decorative blurs/gradients.
+Use the integration-managed `_authenticated` layout pattern.
 
-## Dashboard (`src/routes/dashboard.tsx`)
+- `src/routes/auth.tsx` — single public page with two tabs (Login / Signup). Email + password fields, Zod validation, calls `supabase.auth.signInWithPassword` / `signUp`. On success navigates to `/dashboard`. Already-signed-in users get redirected to `/dashboard` from `beforeLoad`.
+- Move `src/routes/dashboard.tsx` → `src/routes/_authenticated/dashboard.tsx`. Same UI as today (title + description form, list of forms newest-first), but:
+  - Welcome heading: "Welcome, {user.email}".
+  - Forms query now naturally returns only the user's rows because of RLS.
+  - Insert no longer needs to set `user_id` (DB default fills it).
+  - Add a "Sign out" button in the header that calls `supabase.auth.signOut()` and navigates to `/auth`.
+- Create `src/routes/_authenticated/route.tsx` if not present (managed pathless gate; `ssr:false`, redirects unauthenticated users to `/auth`).
 
-- Match same background, type scale, and button styles.
-- Heading "Dashboard" in light + medium serif-like Inter mix; eyebrow above.
-- Form card: white surface, stone-200 border, no shadow stack.
-- Saved forms list: minimal rows separated by stone-100 dividers.
+## Landing page
 
-## Demo lead dialog (`src/components/DemoLeadDialog.tsx`)
-
-- Restyle inputs and buttons to match (stone-900 primary button, stone borders, no purple).
-- Keep all existing form/validation/Supabase logic untouched.
+- Replace the "Dashboard" nav link and hero "Go to dashboard" CTA targets — they continue to point at `/dashboard`. The auth gate sends signed-out visitors to `/auth` automatically; signed-in visitors land on the dashboard. No copy changes needed.
 
 ## Out of scope
 
-- No changes to data fetching, routes, schemas, or business logic.
-- No new pages, no new dependencies (Inter already loadable via existing setup; if not present, add a `<link>` in `__root.tsx` head).
+- Form questions / fields editor (coming tomorrow).
+- Profiles table, display names, avatars.
+- Password reset, magic links, social login.
+- Changing the demo `leads` flow.
