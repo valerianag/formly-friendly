@@ -137,7 +137,7 @@ function AuthPage() {
         <div className="mt-8 inline-flex w-fit rounded-full border border-stone-200 bg-white p-1 text-xs">
           <button
             type="button"
-            onClick={() => setMode("login")}
+            onClick={() => switchMode("login")}
             className={`rounded-full px-4 py-1.5 transition-colors ${
               mode === "login" ? "bg-stone-900 text-stone-50" : "text-stone-600"
             }`}
@@ -146,7 +146,7 @@ function AuthPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMode("signup")}
+            onClick={() => switchMode("signup")}
             className={`rounded-full px-4 py-1.5 transition-colors ${
               mode === "signup" ? "bg-stone-900 text-stone-50" : "text-stone-600"
             }`}
@@ -183,6 +183,16 @@ function AuthPage() {
           />
           {errors.password && (
             <p className="mt-1 text-xs text-red-700">{errors.password.message}</p>
+          )}
+
+          {authError && (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            >
+              {authError}
+            </div>
           )}
 
           <button
