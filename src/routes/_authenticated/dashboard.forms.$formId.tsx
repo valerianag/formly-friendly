@@ -1,10 +1,8 @@
 import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
-  ArrowDown,
-  ArrowUp,
   Copy,
   Check,
   Trash2,
@@ -15,6 +13,8 @@ import {
   ListChecks,
   Star,
   MessageSquare,
+  GripVertical,
+  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
