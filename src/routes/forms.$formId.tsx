@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { QuestionList, type Question, type QuestionType, type Answers } from "@/components/QuestionList";
+import { captureDbError } from "@/lib/telemetry";
 
 export const Route = createFileRoute("/forms/$formId")({
   head: () => ({
@@ -13,14 +14,25 @@ export const Route = createFileRoute("/forms/$formId")({
     ],
   }),
   loader: async ({ params }) => {
-    const { data, error } = await supabase
-      .from("forms")
-      .select("id,title,description")
-      .eq("id", params.formId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw notFound();
-    return data;
+    const [{ data: form, error: formError }, { data: qs, error: qError }] = await Promise.all([
+      supabase.from("forms").select("id,title,description").eq("id", params.formId).maybeSingle(),
+      supabase
+        .from("questions")
+        .select("id,type,label,options,position")
+        .eq("form_id", params.formId)
+        .order("position", { ascending: true }),
+    ]);
+    if (formError) throw formError;
+    if (qError) throw qError;
+    if (!form) throw notFound();
+    const questions: Question[] = (qs ?? []).map((q) => ({
+      id: q.id,
+      type: q.type as QuestionType,
+      label: q.label,
+      options: (q.options as Question["options"]) ?? {},
+      position: q.position,
+    }));
+    return { form, questions };
   },
   errorComponent: ({ error, reset }) => (
     <div className="flex min-h-screen items-center justify-center px-6 text-center">
@@ -54,55 +66,31 @@ export const Route = createFileRoute("/forms/$formId")({
 });
 
 function PublicFormPage() {
-  const { formId } = Route.useParams();
-  const form = Route.useLoaderData();
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const { form, questions } = Route.useLoaderData();
   const [answers, setAnswers] = useState<Answers>({});
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const { data, error } = await supabase
-        .from("questions")
-        .select("id,type,label,options,position")
-        .eq("form_id", formId)
-        .order("position", { ascending: true });
-      if (!active) return;
-      if (error) {
-        toast.error(error.message);
-        setLoading(false);
-        return;
-      }
-      setQuestions(
-        (data ?? []).map((q) => ({
-          id: q.id,
-          type: q.type as QuestionType,
-          label: q.label,
-          options: (q.options as Question["options"]) ?? {},
-          position: q.position,
-        })),
-      );
-      setLoading(false);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [formId]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+    const hasAnswer = questions.some((q) => {
+      const v = answers[q.id];
+      return v !== undefined && v !== "" && v !== null;
+    });
+    if (!hasAnswer) {
+      toast.error("Please answer at least one question before submitting.");
+      return;
+    }
     setSubmitting(true);
     const { error } = await supabase.from("responses").insert({
-      form_id: formId,
+      form_id: form.id,
       answers,
     });
     setSubmitting(false);
     if (error) {
       toast.error(error.message);
+      captureDbError(error, { formId: form.id, boundary: "submitResponse" });
       return;
     }
     setDone(true);
@@ -122,7 +110,7 @@ function PublicFormPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-6 py-16 lg:px-10">
+      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16 lg:px-10">
         {done ? (
           <div className="rounded-3xl border border-stone-200 bg-white p-10 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-stone-900">
@@ -146,20 +134,16 @@ function PublicFormPage() {
             )}
 
             <form onSubmit={onSubmit} className="mt-10">
-              {loading ? (
-                <p className="py-10 text-center text-sm text-stone-500">Loading…</p>
-              ) : (
-                <QuestionList
-                  questions={questions}
-                  answers={answers}
-                  onChange={(qid, v) => setAnswers((prev) => ({ ...prev, [qid]: v }))}
-                />
-              )}
+              <QuestionList
+                questions={questions}
+                answers={answers}
+                onChange={(qid, v) => setAnswers((prev) => ({ ...prev, [qid]: v }))}
+              />
 
               <div className="mt-10 flex justify-end">
                 <button
                   type="submit"
-                  disabled={submitting || loading || questions.length === 0}
+                  disabled={submitting || questions.length === 0}
                   className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-7 py-4 text-sm font-medium text-stone-50 transition-transform active:scale-[0.98] disabled:opacity-50"
                 >
                   {submitting ? "Submitting…" : "Submit response"}

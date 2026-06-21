@@ -1,9 +1,15 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, Copy, Check, Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Question, QuestionType } from "@/components/QuestionList";
+
+type ResponseRow = {
+  id: string;
+  answers: Record<string, string | number> | null;
+  submitted_at: string;
+};
 
 export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId/responses")({
   head: () => ({
@@ -13,14 +19,35 @@ export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId/re
     ],
   }),
   loader: async ({ params }) => {
-    const { data, error } = await supabase
-      .from("forms")
-      .select("id,title,description")
-      .eq("id", params.formId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw notFound();
-    return data;
+    const [
+      { data: form, error: formError },
+      { data: qs, error: qError },
+      { data: rs, error: rError },
+    ] = await Promise.all([
+      supabase.from("forms").select("id,title,description").eq("id", params.formId).maybeSingle(),
+      supabase
+        .from("questions")
+        .select("id,type,label,options,position")
+        .eq("form_id", params.formId)
+        .order("position", { ascending: true }),
+      supabase
+        .from("responses")
+        .select("id,answers,submitted_at")
+        .eq("form_id", params.formId)
+        .order("submitted_at", { ascending: false }),
+    ]);
+    if (formError) throw formError;
+    if (qError) throw qError;
+    if (rError) throw rError;
+    if (!form) throw notFound();
+    const questions: Question[] = (qs ?? []).map((q) => ({
+      id: q.id,
+      type: q.type as QuestionType,
+      label: q.label,
+      options: (q.options as Question["options"]) ?? {},
+      position: q.position,
+    }));
+    return { form, questions, responses: (rs ?? []) as ResponseRow[] };
   },
   errorComponent: ({ error, reset }) => (
     <div className="flex min-h-screen items-center justify-center px-6 text-center">
@@ -52,54 +79,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId/re
   component: ResponsesPage,
 });
 
-type ResponseRow = {
-  id: string;
-  answers: Record<string, string | number> | null;
-  submitted_at: string;
-};
-
 function ResponsesPage() {
   const { formId } = Route.useParams();
-  const form = Route.useLoaderData();
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [responses, setResponses] = useState<ResponseRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { form, questions, responses } = Route.useLoaderData();
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const [{ data: qs, error: qErr }, { data: rs, error: rErr }] = await Promise.all([
-        supabase
-          .from("questions")
-          .select("id,type,label,options,position")
-          .eq("form_id", formId)
-          .order("position", { ascending: true }),
-        supabase
-          .from("responses")
-          .select("id,answers,submitted_at")
-          .eq("form_id", formId)
-          .order("submitted_at", { ascending: false }),
-      ]);
-      if (!active) return;
-      if (qErr) toast.error(qErr.message);
-      if (rErr) toast.error(rErr.message);
-      setQuestions(
-        (qs ?? []).map((q) => ({
-          id: q.id,
-          type: q.type as QuestionType,
-          label: q.label,
-          options: (q.options as Question["options"]) ?? {},
-          position: q.position,
-        })),
-      );
-      setResponses((rs ?? []) as ResponseRow[]);
-      setLoading(false);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [formId]);
 
   const shareUrl =
     typeof window !== "undefined" ? `${window.location.origin}/forms/${formId}` : "";
@@ -149,9 +132,7 @@ function ResponsesPage() {
           {responses.length} {responses.length === 1 ? "response" : "responses"} collected.
         </p>
 
-        {loading ? (
-          <p className="py-12 text-center text-sm text-stone-500">Loading…</p>
-        ) : responses.length === 0 ? (
+        {responses.length === 0 ? (
           <p className="mt-12 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-10 text-center text-sm text-stone-500">
             No responses yet. Share your form to start collecting answers.
           </p>
@@ -196,6 +177,7 @@ function ResponsesPage() {
           </ol>
         )}
       </main>
+
     </div>
   );
 }

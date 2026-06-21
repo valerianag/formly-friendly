@@ -159,30 +159,61 @@ function AuthPage() {
           onSubmit={handleSubmit(onSubmit)}
           className="mt-8 rounded-2xl border border-stone-200 bg-white p-6 lg:p-8"
         >
-          <label className="block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+          <label
+            htmlFor="email"
+            className="block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500"
+          >
             Email
           </label>
           <input
             {...register("email")}
+            id="email"
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
+            aria-required="true"
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-error" : undefined}
             className="mt-2 w-full border-b border-stone-200 bg-transparent py-2 text-base text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
-          {errors.email && <p className="mt-1 text-xs text-red-700">{errors.email.message}</p>}
+          {errors.email && (
+            <p id="email-error" role="alert" className="mt-1 text-xs text-red-700">
+              {errors.email.message}
+            </p>
+          )}
 
-          <label className="mt-6 block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+          <label
+            htmlFor="password"
+            className="mt-6 block text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500"
+          >
             Password
           </label>
           <input
             {...register("password")}
+            id="password"
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             placeholder="••••••••"
+            aria-required="true"
+            aria-invalid={!!errors.password}
+            aria-describedby={errors.password ? "password-error" : undefined}
             className="mt-2 w-full border-b border-stone-200 bg-transparent py-2 text-base text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
           />
           {errors.password && (
-            <p className="mt-1 text-xs text-red-700">{errors.password.message}</p>
+            <p id="password-error" role="alert" className="mt-1 text-xs text-red-700">
+              {errors.password.message}
+            </p>
+          )}
+
+          {mode === "login" && (
+            <div className="mt-2 text-right">
+              <Link
+                to="/reset-password"
+                className="text-xs text-stone-500 hover:text-stone-900"
+              >
+                Forgot password?
+              </Link>
+            </div>
           )}
 
           {authError && (
