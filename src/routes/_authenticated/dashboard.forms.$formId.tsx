@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { QuestionList, type Question, type QuestionType, type Answers } from "@/components/QuestionList";
+import { captureDbError } from "@/lib/telemetry";
 
 export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId")({
   head: () => ({
@@ -28,14 +29,18 @@ export const Route = createFileRoute("/_authenticated/dashboard/forms/$formId")(
     ],
   }),
   loader: async ({ params }) => {
-    const { data, error } = await supabase
-      .from("forms")
-      .select("id,title,description")
-      .eq("id", params.formId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw notFound();
-    return data;
+    const [{ data: form, error: formError }, { data: qs, error: qError }] = await Promise.all([
+      supabase.from("forms").select("id,title,description").eq("id", params.formId).maybeSingle(),
+      supabase
+        .from("questions")
+        .select("id,form_id,type,label,options,position")
+        .eq("form_id", params.formId)
+        .order("position", { ascending: true }),
+    ]);
+    if (formError) throw formError;
+    if (qError) throw qError;
+    if (!form) throw notFound();
+    return { form, questions: qs ?? [] };
   },
   errorComponent: ({ error, reset }) => (
     <div className="flex min-h-screen items-center justify-center px-6 text-center">
@@ -81,55 +86,42 @@ type DbQuestion = {
 
 function EditForm() {
   const { formId } = Route.useParams();
-  const initial = Route.useLoaderData();
+  const loaderData = Route.useLoaderData();
   const navigate = useNavigate();
 
-  const [title, setTitle] = useState(initial.title);
-  const [description, setDescription] = useState(initial.description ?? "");
-  const [savedTitle, setSavedTitle] = useState(initial.title);
-  const [savedDescription, setSavedDescription] = useState(initial.description ?? "");
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [title, setTitle] = useState(loaderData.form.title);
+  const [description, setDescription] = useState(loaderData.form.description ?? "");
+  const [savedTitle, setSavedTitle] = useState(loaderData.form.title);
+  const [savedDescription, setSavedDescription] = useState(loaderData.form.description ?? "");
+  const [questions, setQuestions] = useState<Question[]>(
+    loaderData.questions.map((q: DbQuestion) => ({
+      id: q.id,
+      type: q.type as QuestionType,
+      label: q.label,
+      options: (q.options as Question["options"]) ?? {},
+      position: q.position,
+    })),
+  );
   const [previewMode, setPreviewMode] = useState(false);
   const [previewAnswers, setPreviewAnswers] = useState<Answers>({});
   const [copied, setCopied] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
 
   const isDirty = title !== savedTitle || description !== savedDescription;
 
+  const warnings = questions.reduce<string[]>((acc, q, i) => {
+    if (!q.label.trim()) acc.push(`Question ${i + 1} has no label.`);
+    if (q.type === "multiple_choice" && (q.options.choices ?? []).length === 0)
+      acc.push(`Question ${i + 1} (multiple choice) has no choices.`);
+    return acc;
+  }, []);
+
   const shareUrl = useMemo(
     () => (typeof window !== "undefined" ? `${window.location.origin}/forms/${formId}` : ""),
     [formId],
   );
-
-  const loadQuestions = async () => {
-    const { data, error } = await supabase
-      .from("questions")
-      .select("id,form_id,type,label,options,position")
-      .eq("form_id", formId)
-      .order("position", { ascending: true });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setQuestions(
-      (data ?? []).map((q: DbQuestion) => ({
-        id: q.id,
-        type: q.type as QuestionType,
-        label: q.label,
-        options: ((q.options as Question["options"]) ?? {}),
-        position: q.position,
-      })),
-    );
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    loadQuestions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formId]);
 
   const saveFormMeta = async () => {
     const nextTitle = title.trim() || "Untitled form";
@@ -142,6 +134,7 @@ function EditForm() {
     setSaving(false);
     if (error) {
       toast.error(error.message);
+      captureDbError(error, { formId, boundary: "saveFormMeta" });
       return;
     }
     setTitle(nextTitle);
@@ -206,7 +199,8 @@ function EditForm() {
   };
 
   const updateQuestion = async (id: string, patch: Partial<Question>) => {
-    setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+    const prev = questions;
+    setQuestions((qs) => qs.map((q) => (q.id === id ? { ...q, ...patch } : q)));
     const dbPatch: Record<string, unknown> = {};
     if (patch.label !== undefined) dbPatch.label = patch.label;
     if (patch.options !== undefined) dbPatch.options = patch.options;
@@ -216,7 +210,11 @@ function EditForm() {
       .from("questions")
       .update(dbPatch as never)
       .eq("id", id);
-    if (error) toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      captureDbError(error, { formId, boundary: "updateQuestion" });
+      setQuestions(prev);
+    }
   };
 
   const deleteQuestion = async (id: string) => {
@@ -240,16 +238,14 @@ function EditForm() {
     const renumbered = next.map((q, i) => ({ ...q, position: i }));
     const prev = questions;
     setQuestions(renumbered);
-    const updates = await Promise.all(
-      renumbered
-        .filter((q, i) => prev.find((p) => p.id === q.id)?.position !== i)
-        .map((q) =>
-          supabase.from("questions").update({ position: q.position }).eq("id", q.id),
-        ),
-    );
-    if (updates.some((r) => r.error)) {
+    const changed = renumbered.filter((q, i) => prev.find((p) => p.id === q.id)?.position !== i);
+    const { error } = await supabase
+      .from("questions")
+      .upsert(changed.map((q) => ({ id: q.id, form_id: formId, position: q.position })));
+    if (error) {
       toast.error("Couldn't reorder. Refresh to try again.");
-      loadQuestions();
+      captureDbError(error, { formId, boundary: "reorder" });
+      setQuestions(prev);
     }
   };
 
@@ -362,6 +358,14 @@ function EditForm() {
           </button>
         </div>
 
+        {warnings.length > 0 && !previewMode && (
+          <ul className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 space-y-1">
+            {warnings.map((w) => (
+              <li key={w}>⚠ {w}</li>
+            ))}
+          </ul>
+        )}
+
         {previewMode ? (
           <div className="mt-6">
             <QuestionList
@@ -372,9 +376,7 @@ function EditForm() {
           </div>
         ) : (
           <div className="mt-6 space-y-4">
-            {loading ? (
-              <p className="py-10 text-center text-sm text-stone-500">Loading questions…</p>
-            ) : questions.length === 0 ? (
+            {questions.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
                 No questions yet. Add your first below.
               </p>
@@ -476,12 +478,12 @@ function QuestionEditor({
   return (
     <div
       onDragOver={onDragOver}
-      className={`rounded-2xl border border-stone-200 bg-white p-6 transition-opacity ${
+      className={`rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 transition-opacity ${
         isDragging ? "opacity-40" : ""
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             draggable

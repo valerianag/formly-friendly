@@ -74,6 +74,7 @@ function QuestionInput({
         disabled={disabled}
         rows={3}
         placeholder="Your answer"
+        aria-label={question.label}
         className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-base text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none disabled:opacity-60"
       />
     );
@@ -125,27 +126,36 @@ function QuestionInput({
   // rating
   const max = Math.max(1, Math.min(10, question.options.max ?? 5));
   const current = typeof value === "number" ? value : 0;
+  const statusId = `rating-status-${question.id}`;
   return (
-    <div className="flex items-center gap-1.5">
-      {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
-        <button
-          key={n}
-          type="button"
-          onClick={() => onChange(n)}
-          disabled={disabled}
-          aria-label={`${n} of ${max}`}
-          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-            n <= current ? "text-stone-900" : "text-stone-300"
-          } hover:bg-stone-100 disabled:pointer-events-none`}
-        >
-          <Star
-            className="h-6 w-6"
-            fill={n <= current ? "currentColor" : "none"}
-            strokeWidth={1.5}
-          />
-        </button>
-      ))}
-      <span className="ml-2 text-xs text-stone-500">
+    <div>
+      <div className="flex items-center gap-1.5" role="group" aria-label={question.label}>
+        {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(n)}
+            disabled={disabled}
+            aria-label={`${n} of ${max}`}
+            aria-pressed={n === current}
+            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              n <= current ? "text-stone-900" : "text-stone-300"
+            } hover:bg-stone-100 disabled:pointer-events-none`}
+          >
+            <Star
+              className="h-6 w-6"
+              fill={n <= current ? "currentColor" : "none"}
+              strokeWidth={1.5}
+            />
+          </button>
+        ))}
+      </div>
+      <span
+        id={statusId}
+        role="status"
+        aria-live="polite"
+        className="mt-1 block text-xs text-stone-500"
+      >
         {current > 0 ? `${current} / ${max}` : `Pick a rating (1\u2013${max})`}
       </span>
     </div>

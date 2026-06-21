@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, ArrowLeft, Copy, Check, Pencil, MessageSquare } from "lucide-react";
+import { ArrowUpRight, ArrowLeft, Copy, Check, Pencil, MessageSquare, Download, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,28 +36,22 @@ function Dashboard() {
   const load = async () => {
     const { data: rows, error } = await supabase
       .from("forms")
-      .select("id,title,description,created_at")
+      .select("id,title,description,created_at,responses(count)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
     if (error) {
       setError(error.message);
       return;
     }
-    const list = rows ?? [];
-    if (list.length === 0) {
-      setForms([]);
-      return;
-    }
-    const ids = list.map((r) => r.id);
-    const { data: respRows } = await supabase
-      .from("responses")
-      .select("form_id")
-      .in("form_id", ids);
-    const counts = new Map<string, number>();
-    (respRows ?? []).forEach((r: { form_id: string }) => {
-      counts.set(r.form_id, (counts.get(r.form_id) ?? 0) + 1);
-    });
-    setForms(list.map((r) => ({ ...r, responseCount: counts.get(r.id) ?? 0 })));
+    setForms(
+      (rows ?? []).map((r) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description,
+        created_at: r.created_at,
+        responseCount: (r.responses as unknown as { count: number }[])[0]?.count ?? 0,
+      })),
+    );
   };
 
   useEffect(() => {
@@ -95,6 +89,55 @@ function Dashboard() {
   const onSignOut = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
+  };
+
+  const onExportData = async () => {
+    const { data: formsData } = await supabase
+      .from("forms")
+      .select("id,title,description,created_at")
+      .eq("user_id", user.id);
+    if (!formsData || formsData.length === 0) {
+      toast("No data to export.");
+      return;
+    }
+    const formIds = formsData.map((f) => f.id);
+    const [{ data: questionsData }, { data: responsesData }] = await Promise.all([
+      supabase.from("questions").select("*").in("form_id", formIds),
+      supabase.from("responses").select("*").in("form_id", formIds),
+    ]);
+    const payload = {
+      exported_at: new Date().toISOString(),
+      forms: formsData.map((f) => ({
+        ...f,
+        questions: (questionsData ?? []).filter((q) => q.form_id === f.id),
+        responses: (responsesData ?? []).filter((r) => r.form_id === f.id),
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `formflow-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Export downloaded.");
+  };
+
+  const onDeleteAccount = async () => {
+    if (
+      !window.confirm(
+        "Delete your account? This will permanently delete all your forms, questions, and responses. This cannot be undone.",
+      )
+    )
+      return;
+    const { error } = await supabase.rpc("delete_user");
+    if (error) {
+      toast.error("Couldn't delete account: " + error.message);
+      return;
+    }
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+    toast.success("Account deleted.");
   };
 
   const copyShareLink = async (formId: string) => {
@@ -265,6 +308,31 @@ function Dashboard() {
               ))}
             </ul>
           )}
+        </section>
+
+        <section className="mt-20 border-t border-stone-200 pt-10">
+          <h2 className="text-sm font-semibold tracking-tight text-stone-900">Account</h2>
+          <p className="mt-1 text-xs text-stone-500">
+            Export a copy of your data or permanently delete your account.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onExportData}
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-900 transition-colors hover:bg-stone-100"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export my data
+            </button>
+            <button
+              type="button"
+              onClick={onDeleteAccount}
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete account
+            </button>
+          </div>
         </section>
       </main>
     </div>
